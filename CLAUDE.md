@@ -452,7 +452,11 @@ Version, Adresse und Kontakt-E-Mail stehen **nur** in `config.json` – dort än
   `TEST_GATE=1` + Hostname `abgehakt-test.` aktivieren ihn. Ohne Cookie zeigt jede Seite ein Passwort-Formular
   (`POST /__test-login`, `LOGIN_LIMITER`), die API antwortet 403 `test_locked` (nicht 401 – sonst nähme die App die Klasse vom Gerät); frei sind nur Manifest, Symbole und CSS. Passwort =
   GitHub-Secret `TEST_PASSWORD`, `deploy-test` überträgt es als Worker-Secret (fehlt es → gesperrt). Cookie = HMAC des Passworts,
-  1 Jahr; neues Passwort meldet alle ab. Lokal testen: `npx wrangler dev --env test --var TEST_PASSWORD:…` und Header
+  1 Jahr; neues Passwort meldet alle ab.
+  **Ansicht wechseln** (nur Testversion): Im Test-Balken oben „Ansicht: Eigene Rolle / Eintragende*r / Mitglied“
+  (localStorage `abgehakt.testView`, lädt neu). `api()` schickt die Kopfzeile `X-Test-View`, `requireMember()` stuft die Rolle
+  dann herab (`applyTestView()` in `src/lib/auth.js`, nur mit `gateActive()`, nie hochstufen) – Server und App verhalten sich
+  wie bei einer echten Person mit dieser Rolle. Die echte Rolle in der Datenbank bleibt unverändert. Lokal testen: `npx wrangler dev --env test --var TEST_PASSWORD:…` und Header
   `Host: abgehakt-test.nilskaplan8.workers.dev`.
 
 ## Arbeitsweise

@@ -1178,6 +1178,12 @@ body.landing { padding: 0; }
   background: var(--subject-orange-bg); color: var(--subject-orange);
   font-size: 0.8125rem; font-weight: 600; text-align: center;
 }
+.test-banner:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.test-view { display: inline-flex; align-items: center; gap: 6px; }
+.test-view select {
+  min-height: 28px; padding: 0 6px; border: 1px solid var(--subject-orange); border-radius: 6px;
+  background: var(--surface); color: var(--text); font: inherit; font-weight: 500;
+}
 /* Design-Auswahl (Einstellungen): Farbfeld-Farbe kommt als --swatch vom Skript (THEMES in app.js). */
 .theme-swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }
 .theme-swatch {

@@ -62,10 +62,24 @@ function requestPersistence() {
 
 // ---------- Server ----------
 
+const IS_TEST_VERSION = location.hostname.startsWith("abgehakt-test.");
+const TEST_VIEW_KEY = "abgehakt.testView";
+
+/** Nur Testversion: gewählte Ansicht ("editor"/"member"), sonst null = eigene Rolle. */
+function testView() {
+  if (!IS_TEST_VERSION) return null;
+  try {
+    const v = localStorage.getItem(TEST_VIEW_KEY);
+    return v === "editor" || v === "member" ? v : null;
+  } catch { return null; }
+}
+
 async function api(path, { method = "GET", body, token } = {}) {
   const headers = {};
   if (body) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
+  const view = testView();
+  if (view) headers["X-Test-View"] = view;
   let res;
   try {
     res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
@@ -893,7 +907,18 @@ darkScheme.addEventListener("change", applyTheme);
 applyTheme(); // gleich beim Start, damit nichts aufblitzt
 
 // Testversion (Worker „abgehakt-test“, eigene Datenbank): deutlich kennzeichnen.
-$("test-banner").hidden = !location.hostname.startsWith("abgehakt-test.");
+$("test-banner").hidden = !IS_TEST_VERSION;
+// Testversion: Heft als Eintragende*r oder Mitglied ansehen (der Server stuft dann wirklich herab, nie hoch).
+if (IS_TEST_VERSION) {
+  $("test-view").value = testView() || "";
+  $("test-view").addEventListener("change", () => {
+    try {
+      if ($("test-view").value) localStorage.setItem(TEST_VIEW_KEY, $("test-view").value);
+      else localStorage.removeItem(TEST_VIEW_KEY);
+    } catch { /* egal */ }
+    location.reload();
+  });
+}
 
 function renderClassHeader() {
   renderWhatsNew();

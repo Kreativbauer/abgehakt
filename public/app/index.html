@@ -21,7 +21,16 @@
   <script src="/js/app.js?v=@@VERSION@@" defer></script>
 </head>
 <body class="app">
-  <p id="test-banner" class="test-banner" hidden>Testversion – eigene Test-Daten, nicht dein echtes Heft</p>
+  <div id="test-banner" class="test-banner" hidden>
+    <span>Testversion – eigene Test-Daten, nicht dein echtes Heft</span>
+    <label class="test-view">Ansicht
+      <select id="test-view">
+        <option value="">Eigene Rolle</option>
+        <option value="editor">Eintragende*r</option>
+        <option value="member">Mitglied</option>
+      </select>
+    </label>
+  </div>
   <header class="topbar">
     <div class="topbar-left">
     <button id="button-nav-back" class="icon-button icon-button-small nav-back" type="button" aria-label="Zurück" title="Zurück" hidden>
