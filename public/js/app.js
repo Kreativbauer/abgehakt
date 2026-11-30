@@ -10,7 +10,7 @@ const QUEUE_PREFIX = "abgehakt.queue.";   // offline gemachte Änderungen pro Kl
 const INSTALL_CODE_PREFIX = "abgehakt.installCode."; // Code für die Home-Bildschirm-App (nicht bei jedem Neuladen neu)
 const INSTALL_KEY = "abgehakt.installHint"; // Zeitpunkt, bis zu dem der Installations-Hinweis ausgeblendet ist
 
-const ROLE_LABELS = { admin: "Admin", editor: "Eintragende", member: "Mitglied" };
+const ROLE_LABELS = { admin: "Admin", editor: "Eintragende*r", member: "Mitglied" };
 
 const $ = (id) => document.getElementById(id);
 
