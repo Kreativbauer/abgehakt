@@ -1,15 +1,44 @@
 // GET /api/me         → wer bin ich auf diesem Gerät, in welcher Klasse?
+// POST /api/me/remember → Geräte-Schlüssel zusätzlich als Cookie ablegen (Ersatz-Anmeldung, src/lib/remember.js)
+// POST /api/me/restore  → Anmeldungen aus diesen Cookies zurückholen (wenn der Speicher der App gelöscht wurde)
 // GET /api/me/export  → „Meine Daten herunterladen“: alles, was zu dieser Person gespeichert ist
 //                       (Auskunft nach Art. 15 DSGVO und Datenübertragbarkeit nach Art. 20 – ohne dass der
 //                       Betreiber etwas davon sieht). Nur Daten dieser Person, nie die anderer.
 import { json } from "../lib/http.js";
 import { requireMember } from "../lib/auth.js";
+import { sha256Hex } from "../lib/crypto.js";
+import { forgetCookie, readRemembered, rememberCookie, withCookies } from "../lib/remember.js";
 import { kindOf, KIND_LABELS } from "./tasks.js";
 import { REASONS } from "./reports.js";
 
 export async function me(request, env) {
   const { member, classInfo } = await requireMember(request, env);
   return json({ class: classInfo, member });
+}
+
+export async function remember(request, env) {
+  const { classInfo } = await requireMember(request, env);
+  const token = (request.headers.get("Authorization") || "").slice("Bearer ".length);
+  return withCookies(json({ ok: true }), [rememberCookie(classInfo.id, token)]);
+}
+
+/** Gemerkte Anmeldungen zurückgeben – nur gültige; Cookies von verlassenen/gelöschten Klassen werden entfernt. */
+export async function restore(request, env) {
+  const memberships = [];
+  const cookies = [];
+  for (const { classId, token } of readRemembered(request)) {
+    const row = await env.DB.prepare(
+      `SELECT m.id AS member_id, m.name AS member_name, m.role, c.id AS class_id, c.name AS class_name
+         FROM devices d JOIN members m ON m.id = d.member_id JOIN classes c ON c.id = m.class_id
+        WHERE d.token_hash = ? AND d.revoked_at IS NULL AND m.removed_at IS NULL`
+    ).bind(await sha256Hex(token)).first();
+    if (row && row.class_id === classId) {
+      memberships.push({ token, classId: row.class_id, className: row.class_name, memberId: row.member_id, memberName: row.member_name, role: row.role });
+    } else {
+      cookies.push(forgetCookie(classId));
+    }
+  }
+  return withCookies(json({ memberships }), cookies);
 }
 
 const ROLES = { admin: "Admin", editor: "Eintragende", member: "Mitglied" };

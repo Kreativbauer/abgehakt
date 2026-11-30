@@ -1817,7 +1817,7 @@ function handleAuthError(err) {
   const rest = loadMemberships().filter((x) => x.classId !== m.classId);
   saveMemberships(rest);
   // Auch Warteschlange (kann private Notizen enthalten) und „Alle Fächer zeigen“ dieser Klasse vom Gerät nehmen.
-  for (const key of [CACHE_PREFIX + m.classId, QUEUE_PREFIX + m.classId, `abgehakt.showAll.${m.classId}`, INSTALL_CODE_PREFIX + m.classId]) {
+  for (const key of [CACHE_PREFIX + m.classId, QUEUE_PREFIX + m.classId, `abgehakt.showAll.${m.classId}`, INSTALL_CODE_PREFIX + m.classId, REMEMBERED_PREFIX + m.classId]) {
     try { localStorage.removeItem(key); } catch { /* egal */ }
   }
   state.membership = null;
@@ -1845,6 +1845,7 @@ async function openClass(classId, { keepNotice = false } = {}) {
   }
   state.homeDay = home;
   state.membership = m;
+  rememberDevice(m);
   setActiveId(m.classId);
   renderSwitcher(list, m.classId);
   renderClassHeader();
@@ -1916,6 +1917,7 @@ async function onCodeSubmit(event) {
   showError("error-code", "");
   try {
     const info = await api("/api/code/check", { method: "POST", body: { code } });
+    if (openIfAlreadyMember(info)) return;
     pendingCode = { code, ...info };
     $("join-class-name").textContent = info.className;
     const personal = info.kind === "personal";
@@ -1998,6 +2000,40 @@ function forgetAccount() {
 }
 
 /** Fügt Klassen-Einträge hinzu bzw. ersetzt sie (eine Person pro Klasse und Gerät). */
+/**
+ * Einladungslink einer Klasse, in der man auf diesem Gerät schon ist (z. B. immer wieder über den Link aus der
+ * WhatsApp-Gruppe geöffnet): direkt das Heft öffnen statt neu beizutreten (sonst „Name gibt es schon“).
+ */
+function openIfAlreadyMember(info) {
+  if (info.kind !== "invite" || !loadMemberships().some((m) => m.classId === info.classId)) return false;
+  if (location.hash) history.replaceState(null, "", "/app/");
+  openClass(info.classId).then(() => showNotice(`Du bist schon in „${info.className}“ – hier ist dein Heft.`));
+  return true;
+}
+
+const REMEMBERED_PREFIX = "abgehakt.remembered.";
+
+/** Geräte-Schlüssel einmal pro Klasse zusätzlich als Cookie ablegen lassen (Ersatz-Anmeldung, falls iOS den Speicher löscht). */
+function rememberDevice(m) {
+  if (readJsonStorage(REMEMBERED_PREFIX + m.classId, false)) return;
+  api("/api/me/remember", { method: "POST", token: m.token })
+    .then(() => writeJsonStorage(REMEMBERED_PREFIX + m.classId, true))
+    .catch(() => { /* nächstes Mal erneut */ });
+}
+
+/** Ist der Speicher leer (z. B. von Safari nach 7 Tagen gelöscht), die Anmeldungen still aus den Cookies zurückholen. */
+async function restoreMemberships() {
+  try {
+    const res = await api("/api/me/restore", { method: "POST" });
+    if (res.memberships && res.memberships.length) {
+      mergeMemberships(res.memberships);
+      for (const m of res.memberships) writeJsonStorage(REMEMBERED_PREFIX + m.classId, true);
+      return true;
+    }
+  } catch { /* offline oder nichts gemerkt */ }
+  return false;
+}
+
 function mergeMemberships(entries) {
   const ids = new Set(entries.map((e) => e.classId));
   const list = loadMemberships().filter((m) => !ids.has(m.classId)).concat(entries);
@@ -3868,7 +3904,7 @@ function init() {
   // Einladungslink geöffnet, während die App schon offen ist.
   window.addEventListener("hashchange", () => {
     const c = takeCodeFromUrl();
-    if (c) startJoin(c);
+    if (c) handleInviteCode(c);
   });
 
   // Zurück in die App (z. B. am nächsten Tag): Stand neu laden.
@@ -3886,9 +3922,29 @@ function init() {
   }
 
   const code = takeCodeFromUrl();
-  if (code) startJoin(code);
-  else if (loadMemberships().length) openClass(getActiveId());
-  else startJoin();
+  start(code);
+}
+
+/** Code aus einem Link: Ist man schon in dieser Klasse, gleich das Heft öffnen – sonst wie gewohnt beitreten. */
+async function handleInviteCode(code) {
+  if (!loadMemberships().length) await restoreMemberships(); // Speicher gelöscht? Erst zurückholen.
+  if (loadMemberships().length) {
+    try {
+      const info = await api("/api/code/check", { method: "POST", body: { code } });
+      if (openIfAlreadyMember(info)) return;
+    } catch { /* dann normal beitreten */ }
+  }
+  startJoin(code);
+}
+
+async function start(code) {
+  // Keine Klasse auf dem Gerät? Vielleicht hat der Browser den Speicher gelöscht – dann aus dem Cookie zurückholen.
+  const restored = !loadMemberships().length && (await restoreMemberships());
+  if (code) return handleInviteCode(code);
+  if (loadMemberships().length) {
+    await openClass(getActiveId());
+    if (restored) showNotice("Willkommen zurück – du bist wieder angemeldet.");
+  } else startJoin();
 }
 
 init();

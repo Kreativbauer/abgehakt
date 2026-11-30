@@ -4,6 +4,7 @@
 import { ApiError, json, readJson } from "../lib/http.js";
 import { newDeviceToken, newId, normalizeCode, sha256Hex } from "../lib/crypto.js";
 import { replaceDevicesStmts } from "../lib/purge.js";
+import { rememberCookie, withCookies } from "../lib/remember.js";
 
 const NAME_MAX = 40;
 export const MAX_MEMBERS = 200;
@@ -50,6 +51,7 @@ export async function checkCode(request, env) {
   const row = await findValidCode(env, body.code, Date.now());
   return json({
     kind: row.kind,
+    classId: row.class_id, // damit die App erkennt, wenn man schon in dieser Klasse ist
     className: row.class_name,
     // Bei persönlichen Codes steht der Name schon fest.
     name: row.kind === "personal" ? row.member_name : null,
@@ -80,7 +82,7 @@ export async function join(request, env) {
       "SELECT 1 FROM members WHERE class_id = ? AND removed_at IS NULL AND lower(name) = lower(?)"
     ).bind(row.class_id, memberName).first();
     if (taken) {
-      throw new ApiError(409, `„${memberName}“ gibt es in dieser Klasse schon. Bitte einen anderen Namen wählen, z. B. mit dem ersten Buchstaben des Nachnamens.`, "name_taken");
+      throw new ApiError(409, `„${memberName}“ gibt es in dieser Klasse schon. Bitte einen anderen Namen wählen, z. B. mit dem ersten Buchstaben des Nachnamens. Bist du das selbst (z. B. auf einem neuen Gerät)? Dann bitte einen Admin um einen persönlichen Code.`, "name_taken");
     }
   }
 
@@ -126,9 +128,9 @@ export async function join(request, env) {
     throw new ApiError(409, "Das hat gerade nicht geklappt. Bitte noch einmal versuchen.", "conflict");
   }
 
-  return json({
+  return withCookies(json({
     token,
     class: { id: row.class_id, name: row.class_name },
     member: { id: memberId, name: memberName, role },
-  }, 201);
+  }, 201), [rememberCookie(row.class_id, token)]);
 }

@@ -109,6 +109,15 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   zusätzlich `LOGIN_LIMITER` (5/Minute/IP), ebenso das Passwort der Testversion.
 - Beitreten mit Einladungscode: höchstens `MAX_MEMBERS` (200) Personen pro Klasse (`src/api/join.js`).
 - Entfernen = `removed_at` setzen; das Gerät verliert sofort den Zugang.
+- **Ersatz-Anmeldung per Cookie** (`src/lib/remember.js`): Safari löscht den Speicher einer Webseite nach 7 Tagen ohne
+  Besuch. Deshalb legt der Server den Geräte-Schlüssel jeder Klasse zusätzlich in ein Cookie `abgehakt_d_<classId>`
+  (HttpOnly, Secure, SameSite=Strict, nur Pfad `/api/me/restore`, 400 Tage) – gesetzt beim Beitreten, bei der
+  Admin-Anmeldung und einmal pro Klasse über `POST /api/me/remember` (`rememberDevice()`, Merker
+  `abgehakt.remembered.<classId>`). Ohne Klasse auf dem Gerät holt die App die Anmeldungen still über
+  `POST /api/me/restore` zurück (nur gültige; Cookies verlassener/gelöschter Klassen werden entfernt). Austreten und
+  Klasse löschen entfernen das Cookie. In den Hinweisen zum Datenschutz (Abschnitt 3) beschrieben.
+- **Einladungslink, obwohl schon in der Klasse** (z. B. immer wieder aus der WhatsApp-Gruppe geöffnet):
+  `/api/code/check` liefert `classId`; `openIfAlreadyMember()` öffnet dann direkt das Heft statt neu beizutreten.
 
 ## Admin-Anmeldung (Technik)
 

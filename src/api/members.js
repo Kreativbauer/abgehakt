@@ -14,6 +14,7 @@ import { newId, newJoinCode } from "../lib/crypto.js";
 import { requireAdmin, requireMember } from "../lib/auth.js";
 import { cleanName, MAX_MEMBERS } from "./join.js";
 import { deleteUnusedAccountStmts, removeMemberStmts } from "../lib/purge.js";
+import { forgetCookie, withCookies } from "../lib/remember.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PERSONAL_CODE_DAYS = 7;
@@ -240,5 +241,5 @@ export async function leaveClass(request, env) {
     const results = await env.DB.batch(deleteUnusedAccountStmts(env, row.account_id));
     accountDeleted = results[results.length - 1].meta.changes === 1;
   }
-  return json({ ok: true, accountDeleted });
+  return withCookies(json({ ok: true, accountDeleted }), [forgetCookie(classInfo.id)]);
 }
