@@ -3199,7 +3199,15 @@ function renderMyFeedback() {
       el("span", { text: `${FEEDBACK_KIND_LABELS[f.kind] || "Nachricht"} · ${DATE_SHORT.format(new Date(f.createdAt))}` }),
       el("span", { class: `feedback-status feedback-status-${f.outcome || (f.closed ? "closed" : "open")}`, text: feedbackStatusText(f) })),
     el("p", { class: "my-feedback-text", text: f.text }),
-    f.reply ? el("p", { class: "my-feedback-reply" }, el("strong", { text: "Antwort: " }), document.createTextNode(f.reply)) : null)));
+    f.reply ? el("p", { class: "my-feedback-reply" }, el("strong", { text: "Antwort: " }), document.createTextNode(f.reply)) : null,
+    // Abgeschlossene Nachrichten lassen sich ausblenden (nur auf diesem Gerät; „Geplant“ und offene bleiben).
+    f.closed ? el("button", { class: "link-button my-feedback-hide", type: "button", text: "Ausblenden",
+      onclick: () => hideMyFeedback(f.ticket) }) : null)));
+}
+
+function hideMyFeedback(ticket) {
+  saveMyFeedback(loadMyFeedback().filter((f) => f.ticket !== ticket));
+  renderMyFeedback();
 }
 
 function openFeedback() {
