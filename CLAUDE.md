@@ -339,7 +339,9 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   sonst Netz. `/api/*` geht nie über den Cache. **Keine Kopien nebenbei** (`res.clone()` + `cache.put`):
   beim Versionswechsel kann das in Safari die Antwort abbrechen → CSS kommt nur halb an.
 - Sicherheitsnetz: `style.css` endet mit `:root { --css-complete: 1; }` (prüft `npm run check`). Fehlt die
-  Variable beim Start, lädt die App einmal neu (`healMissingStyles()`, max. ein Versuch pro Sitzung).
+  Variable beim Start, wartet die App bis zu 2 s (Safari meldet die Styles nach einem Link manchmal verspätet) und lädt erst
+  dann einmal neu (`healMissingStyles()`, max. ein Versuch pro Sitzung); passiert das Neuladen nicht, startet sie nach 3 s
+  trotzdem – nie dauerhaft „Lädt …“.
 - Aufgaben liegen pro Klasse in localStorage (`abgehakt.cache.<classId>`) und erscheinen sofort.
 - Offline-Änderungen landen in `abgehakt.queue.<classId>` (neue Aufgaben mit `local-…`-ID, Status,
   Notizen) und werden beim Öffnen, bei „online“ und beim Zurückkehren in die App nachgeschickt.

@@ -3703,23 +3703,32 @@ function stylesLoaded() {
   return getComputedStyle(document.documentElement).getPropertyValue("--css-complete").trim() === "1";
 }
 
-function healMissingStyles() {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Sicherheitsnetz für halb geladenes CSS (siehe CLAUDE.md, „Offline“). Safari meldet die Styles beim Öffnen über einen
+ * Link manchmal erst einen Moment später – deshalb erst bis zu 2 Sekunden warten. Fehlen sie dann noch, einmal pro
+ * Sitzung neu laden. Ignoriert der Browser das Neuladen, startet die App nach 3 Sekunden trotzdem: lieber ohne
+ * vollständige Styles als dauerhaft „Lädt …“.
+ */
+async function healMissingStyles() {
+  for (let i = 0; i < 20 && !stylesLoaded(); i++) await sleep(100);
   if (stylesLoaded()) {
     try { sessionStorage.removeItem("abgehakt.cssRetry"); } catch { /* egal */ }
-    return false;
+    return;
   }
   let tried = false;
   try { tried = sessionStorage.getItem("abgehakt.cssRetry") === "1"; } catch { /* egal */ }
-  if (tried) return false;
+  if (tried) return;
   try { sessionStorage.setItem("abgehakt.cssRetry", "1"); } catch { /* egal */ }
   location.reload();
-  return true;
+  await sleep(3000); // falls das Neuladen nicht passiert: weiter starten
 }
 
-function init() {
+async function init() {
   // Wer Abgehakt zum ersten Mal öffnet, bekommt keine „Neu in …“-Hinweise – für ihn ist alles neu.
   if (!loadMemberships().length && !readJsonStorage(SEEN_VERSION_KEY, null)) markChangelogSeen();
-  if (healMissingStyles()) return;
+  await healMissingStyles();
   $("form-code").addEventListener("submit", onCodeSubmit);
   $("form-name").addEventListener("submit", onNameSubmit);
   $("form-task").addEventListener("submit", onTaskSubmit);
