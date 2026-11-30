@@ -824,6 +824,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .feedback-status-planned { color: var(--subject-blue); background: var(--subject-blue-bg); }
 .feedback-status-declined { color: var(--subject-gray); background: var(--subject-gray-bg); }
 .feedback-status-explained { color: var(--subject-purple); background: var(--subject-purple-bg); }
+.own-feedback { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0 0 12px; }
+.own-feedback .button { align-self: flex-start; }
 .feedback-reply { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 
 /* ---------- Aktualisieren ---------- */

@@ -78,6 +78,17 @@
     <section class="task-section">
       <h2 class="section-title">Ideen und Fehler</h2>
       <p class="hint">Anonyme Nachrichten aus der App. Antwort und Status sieht nur das Gerät, von dem die Nachricht kam. Erledigtes wird nach 6 Monaten gelöscht.</p>
+      <form id="form-own-feedback" class="card own-feedback" novalidate>
+        <p class="hint">Eigener Eintrag für die Liste (z. B. eine eigene Idee oder ein gefundener Fehler).</p>
+        <select id="own-feedback-kind" class="input" aria-label="Art">
+          <option value="idee">💡 Idee</option>
+          <option value="fehler">🐞 Fehler</option>
+          <option value="sonstiges">💬 Sonstiges</option>
+        </select>
+        <textarea id="own-feedback-text" class="input textarea" rows="3" maxlength="2000" placeholder="Was willst du dir merken?" aria-label="Text"></textarea>
+        <p id="error-own-feedback" class="error" role="alert" hidden></p>
+        <button class="button button-small" type="submit">Hinzufügen</button>
+      </form>
       <button id="button-load-feedback" class="button button-primary" type="button">Feedback laden</button>
       <p id="error-feedback" class="error" role="alert" hidden></p>
       <ul id="op-feedback-list" class="invite-list"></ul>

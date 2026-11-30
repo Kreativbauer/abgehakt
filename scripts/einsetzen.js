@@ -4,6 +4,7 @@
 //   @@VERSION@@        Version (in ?v=… und im Service Worker die Version für den Offline-Speicher)
 //   @@APP_URL@@        Adresse der App ohne / am Ende (z. B. https://abgehakt.example)
 //   @@KONTAKT_EMAIL@@  Kontakt-E-Mail (Impressum, Hinweise zum Datenschutz)
+//   @@ISSUE_REPO@@     privates Repo für Issues aus /betrieb („Als Issue anlegen“), z. B. owner/repo
 //   @@ANSCHRIFT_STRASSE@@, @@ANSCHRIFT_ORT@@   aus den Secrets ANSCHRIFT_STRASSE / ANSCHRIFT_ORT (nie im Code)
 //
 // Aufrufe:
@@ -58,6 +59,7 @@ for (const file of walk(src)) {
     .replace(/@@VERSION@@/g, shown)
     .replace(/@@APP_URL@@/g, appUrl)
     .replace(/@@KONTAKT_EMAIL@@/g, config.kontaktEmail)
+    .replace(/@@ISSUE_REPO@@/g, config.issueRepo || "")
     .replace(/@@ANSCHRIFT_STRASSE@@/g, anschrift.ANSCHRIFT_STRASSE)
     .replace(/@@ANSCHRIFT_ORT@@/g, anschrift.ANSCHRIFT_ORT);
   const rest = after.match(/@@[A-Z_]+@@/g);

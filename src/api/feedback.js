@@ -2,6 +2,7 @@
 //   POST /api/feedback                  { kind, text, ticket }   jedes Mitglied (max. 5 pro Tag)
 //   POST /api/feedback/status           { tickets }      Antworten abfragen – ohne Anmeldung, nur mit den Kennungen
 //   GET  /api/operator/feedback                          Betreiber: offene Einträge (neu und „geplant“)
+//   POST /api/operator/feedback         { kind, text }   Betreiber: eigener Eintrag (Idee/Fehler für die eigene Liste)
 //   POST /api/operator/feedback/:id     { action, … }    Betreiber: "done" oder "reply" { outcome, reply }
 //
 // Antworten bleiben anonym: Die App erzeugt pro Nachricht eine zufällige Kennung (ticket) und behält sie nur auf dem
@@ -30,10 +31,7 @@ function platformOf(request) {
 export async function sendFeedback(request, env) {
   const { member } = await requireMember(request, env);
   const body = await readJson(request);
-  if (typeof body.kind !== "string" || !Object.hasOwn(KINDS, body.kind)) throw new ApiError(400, "Bitte auswählen, worum es geht.");
-  const text = typeof body.text === "string" ? body.text.normalize("NFC").replace(/\r\n?/g, "\n").trim() : "";
-  if ([...text].length < 5) throw new ApiError(400, "Bitte beschreibe kurz deine Idee oder den Fehler.");
-  if ([...text].length > 2000) throw new ApiError(400, "Bitte höchstens 2000 Zeichen.");
+  const { text } = cleanFeedback(body);
   // Ältere App-Versionen schicken keine Kennung – dann ist keine Antwort möglich.
   const ticket = typeof body.ticket === "string" && TICKET_RE.test(body.ticket) ? await ticketHash(body.ticket) : "";
 
@@ -55,6 +53,26 @@ export async function sendFeedback(request, env) {
   ]);
   const preview = text.length > 120 ? `${text.slice(0, 117).trimEnd()} …` : text;
   await enqueueOperator(env, "feedback", `${KINDS[body.kind]}: ${preview}`);
+  return json({ ok: true }, 201);
+}
+
+const OWN_PLATFORM = "Betrieb"; // eigene Einträge des Betreibers (platform-Spalte, keine Antwort nötig)
+
+function cleanFeedback(body) {
+  if (typeof body.kind !== "string" || !Object.hasOwn(KINDS, body.kind)) throw new ApiError(400, "Bitte auswählen, worum es geht.");
+  const text = typeof body.text === "string" ? body.text.normalize("NFC").replace(/\r\n?/g, "\n").trim() : "";
+  if ([...text].length < 5) throw new ApiError(400, "Bitte beschreibe kurz deine Idee oder den Fehler.");
+  if ([...text].length > 2000) throw new ApiError(400, "Bitte höchstens 2000 Zeichen.");
+  return { kind: body.kind, text };
+}
+
+export async function operatorAddFeedback(request, env) {
+  await requireOperator(request, env);
+  const { kind, text } = cleanFeedback(await readJson(request));
+  await env.DB.prepare(
+    `INSERT INTO feedback (id, kind, text, app_version, platform, sender_hash, created_at)
+     VALUES (?, ?, ?, ?, ?, '', ?)`
+  ).bind(newId(), kind, text, config.version, OWN_PLATFORM, Date.now()).run();
   return json({ ok: true }, 201);
 }
 
@@ -98,7 +116,7 @@ export async function operatorListFeedback(request, env) {
     feedback: results.map((f) => ({
       id: f.id, kind: f.kind, kindLabel: KINDS[f.kind], text: f.text,
       appVersion: f.app_version, platform: f.platform, createdAt: f.created_at,
-      canReply: Boolean(f.ticket_hash), outcome: f.outcome || null, outcomeLabel: OUTCOMES[f.outcome] || null, reply: f.reply,
+      own: f.platform === OWN_PLATFORM, canReply: Boolean(f.ticket_hash), outcome: f.outcome || null, outcomeLabel: OUTCOMES[f.outcome] || null, reply: f.reply,
     })),
   });
 }
