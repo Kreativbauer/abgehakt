@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.nilskaplan.abgehakt",
+      "sha256_cert_fingerprints": [
+        "1F:15:89:56:9B:5D:9F:09:7A:24:B4:7F:3E:23:A7:F2:0F:9F:4B:C7:47:1E:7D:AF:EB:A1:D9:62:91:50:CD:53"
+      ]
+    }
+  }
+]
