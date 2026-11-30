@@ -1131,6 +1131,19 @@ function addMonths(month, n) {
   return toDateStr(new Date(d.getFullYear(), d.getMonth() + n, 1));
 }
 
+// Farbe eines Termins: feste Farbe je Art, sonstige Termine nach ihrem Namen (aus den übrigen Farben) –
+// gleicher Name = gleiche Farbe. Gilt für den Kalender, seine Legende und das Kalender-Symbol am Termin.
+// Nur deutlich unterscheidbare Farben (Gelb und Braun liegen zu nah an Orange).
+const EVENT_COLORS = { exam: "red", short_exam: "orange", test: "green", presentation: "blue" };
+const OTHER_EVENT_COLORS = ["purple", "pink", "gray"];
+
+function eventColor(task) {
+  if (EVENT_COLORS[task.kind]) return EVENT_COLORS[task.kind];
+  let h = 2166136261; // FNV-1a: verteilt auch ähnliche Namen gleichmäßig
+  for (const ch of (task.title || "").trim().toLowerCase()) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  return OTHER_EVENT_COLORS[h % OTHER_EVENT_COLORS.length];
+}
+
 function renderCalendar() {
   const month = state.calMonth || (state.calMonth = `${state.day.slice(0, 7)}-01`);
   const first = fromDateStr(month);
@@ -1154,7 +1167,7 @@ function renderCalendar() {
       date === state.calDay && "is-selected"].filter(Boolean).join(" ");
     const num = el("span", { class: "cal-num", text: String(n) });
     const dots = el("span", { class: "cal-dots", "aria-hidden": "true" },
-      ...list.slice(0, 3).map((x) => el("span", { class: `cal-dot cal-dot-${x.subject ? subjectColor(x.subject) : "accent"}` })));
+      ...list.slice(0, 3).map((x) => el("span", { class: `cal-dot cal-dot-${eventColor(x)}` })));
     // Jeder Tag lässt sich antippen: zeigt seine Termine, „Eintragen“ übernimmt dann das Datum.
     cells.push(el("button", {
       class: list.length ? `${cls} has-events` : cls,
@@ -1169,6 +1182,19 @@ function renderCalendar() {
     }, num, dots));
   }
   $("cal-grid").replaceChildren(...cells);
+
+  // Legende: nur Arten (bzw. sonstige Termine) aus dem angezeigten Monat.
+  const legend = new Map();
+  for (const [date, list] of byDay) {
+    if (!date.startsWith(month.slice(0, 8))) continue;
+    for (const x of list) {
+      const label = x.kind === "other" ? (x.title || "Termin") : KIND_LABELS[x.kind];
+      if (!legend.has(label)) legend.set(label, eventColor(x));
+    }
+  }
+  $("cal-legend").hidden = legend.size === 0;
+  $("cal-legend").replaceChildren(...[...legend].map(([label, color]) => el("span", { class: "cal-legend-item" },
+    el("span", { class: `cal-dot cal-dot-${color}`, "aria-hidden": "true" }), document.createTextNode(label))));
 }
 
 function changeCalendarMonth(n) {
@@ -1197,7 +1223,7 @@ function renderTask(task, showDate) {
 
   const check = isEvent(task)
     // Termine kann man nicht abhaken – nur ein Kalender-Symbol an derselben Stelle.
-    ? el("span", { class: "event-icon" }, svgIcon(ICON_CALENDAR, 18, 2))
+    ? el("span", { class: `event-icon event-color-${eventColor(task)}` }, svgIcon(ICON_CALENDAR, 18, 2))
     : el("button", {
     class: "check",
     type: "button",

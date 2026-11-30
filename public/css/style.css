@@ -1148,6 +1148,18 @@ button.cal-cell:hover { border-color: var(--border); }
 .cal-dot-brown  { background: var(--subject-brown); }
 .cal-dot-yellow { background: var(--subject-yellow); }
 .cal-dot-gray   { background: var(--subject-gray); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 4px 2px; color: var(--text-muted); font-size: 0.75rem; }
+.cal-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+/* Kalender-Symbol am Termin in der Farbe der Art (wie im Kalender) */
+.event-icon.event-color-blue   { color: var(--subject-blue); }
+.event-icon.event-color-red    { color: var(--subject-red); }
+.event-icon.event-color-orange { color: var(--subject-orange); }
+.event-icon.event-color-pink   { color: var(--subject-pink); }
+.event-icon.event-color-green  { color: var(--subject-green); }
+.event-icon.event-color-purple { color: var(--subject-purple); }
+.event-icon.event-color-brown  { color: var(--subject-brown); }
+.event-icon.event-color-yellow { color: var(--subject-yellow); }
+.event-icon.event-color-gray   { color: var(--subject-gray); }
 
 /* Termine: Kalender-Symbol statt Haken (gleiche Breite wie .check) */
 .event-icon {
