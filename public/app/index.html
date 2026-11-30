@@ -94,7 +94,7 @@
         <label class="toggle age-check">
           <input id="input-age" type="checkbox" required>
           <span>Ich bin mindestens 16 Jahre alt oder meine Eltern sind einverstanden.</span>
-          <span class="hint">Mehr dazu in den <a href="/datenschutz" target="_blank" rel="noopener">Hinweisen zum Datenschutz</a>.</span>
+          <span class="hint">Mehr dazu in den <a href="/datenschutz" target="_blank" rel="noopener">Hinweisen zum Datenschutz</a>. Es gelten die <a href="/nutzungsregeln" target="_blank" rel="noopener">Nutzungsregeln</a>.</span>
         </label>
         <p id="error-name" class="error" role="alert" hidden></p>
         <div class="actions">
@@ -116,6 +116,17 @@
           <button id="button-settings" class="icon-button icon-button-small" type="button" aria-label="Einstellungen" title="Einstellungen">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           </button>
+        </div>
+      </div>
+
+      <div id="feedback-reply-hint" class="callout whats-new" hidden>
+        <div>
+          <p class="whats-new-title">Antwort auf deine Nachricht</p>
+          <p id="feedback-reply-preview" class="feedback-preview"></p>
+        </div>
+        <div class="whats-new-actions">
+          <button id="button-feedback-reply-show" class="button button-primary button-small" type="button">Ansehen</button>
+          <button id="button-feedback-reply-ok" class="link-button" type="button">Verstanden</button>
         </div>
       </div>
 
@@ -341,7 +352,7 @@
         <label class="toggle age-check">
           <input id="input-age-admin" type="checkbox" required>
           <span>Ich bin mindestens 16 Jahre alt oder meine Eltern sind einverstanden.</span>
-          <span class="hint">Mehr dazu in den <a href="/datenschutz" target="_blank" rel="noopener">Hinweisen zum Datenschutz</a>.</span>
+          <span class="hint">Mehr dazu in den <a href="/datenschutz" target="_blank" rel="noopener">Hinweisen zum Datenschutz</a>. Es gelten die <a href="/nutzungsregeln" target="_blank" rel="noopener">Nutzungsregeln</a>.</span>
         </label>
         <p id="error-create-class" class="error" role="alert" hidden></p>
         <div class="actions">
@@ -679,13 +690,17 @@
         </fieldset>
         <label for="input-feedback">Beschreibung</label>
         <textarea id="input-feedback" class="input textarea" maxlength="2000" rows="5" placeholder="Was wünschst du dir? Oder: Was hast du gemacht, was ist passiert?"></textarea>
-        <p class="hint">Bitte keine Namen oder persönlichen Daten hineinschreiben. Antworten kann der Entwickler leider nicht – dafür ist es anonym.</p>
+        <p class="hint">Bitte keine Namen oder persönlichen Daten hineinschreiben. Der Entwickler kann dir trotzdem antworten: Die Antwort erscheint nur auf diesem Gerät, über eine zufällige Kennung, die nur hier gespeichert ist.</p>
         <p id="error-feedback" class="error" role="alert" hidden></p>
         <div class="actions">
           <button id="button-feedback-cancel" class="button" type="button">Abbrechen</button>
           <button class="button button-primary" type="submit">Abschicken</button>
         </div>
       </form>
+      <section id="my-feedback" class="my-feedback" hidden>
+        <h2 class="section-title">Deine Nachrichten</h2>
+        <ul id="my-feedback-list" class="my-feedback-list"></ul>
+      </section>
     </section>
 
     <!-- Meine Wahlfächer -->
@@ -752,7 +767,7 @@
   </main>
 
   <footer class="footer">
-    <nav class="legal-nav" aria-label="Rechtliches"><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></nav>
+    <nav class="legal-nav" aria-label="Rechtliches"><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a> · <a href="/nutzungsregeln">Nutzungsregeln</a></nav>
     <span class="status">Version @@VERSION@@</span>
   </footer>
 </body>

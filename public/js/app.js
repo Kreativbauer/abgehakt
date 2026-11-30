@@ -922,6 +922,7 @@ if (IS_TEST_VERSION) {
 
 function renderClassHeader() {
   renderWhatsNew();
+  renderFeedbackReplyHint();
   const m = state.membership;
   $("button-refresh").hidden = false;
   $("class-name").textContent = m.className;
@@ -1985,6 +1986,7 @@ async function openClass(classId, { keepNotice = false } = {}) {
     state.canPostForClass = res.canPostForClass;
     applySubjectInfo(res);
     saveCache();
+    checkFeedbackReplies();
     renderSwitcher(list, m.classId);
     renderClassHeader();
     renderDay();
@@ -3114,8 +3116,91 @@ async function resolveReport(r, action) {
 }
 
 // ---------- Idee oder Fehler ----------
+//
+// Antworten bleiben anonym: Jede Nachricht bekommt eine zufällige Kennung, die nur auf diesem Gerät liegt
+// (FEEDBACK_KEY). Die App fragt damit ohne Anmeldung nach Status und Antwort (POST /api/feedback/status).
+
+const FEEDBACK_KEY = "abgehakt.feedback";          // [{ ticket, kind, text, createdAt, closed, outcome, outcomeLabel, reply, repliedAt, seenAt }]
+const FEEDBACK_CHECKED_KEY = "abgehakt.feedbackChecked";
+const FEEDBACK_CHECK_MS = 30 * 60 * 1000;          // höchstens alle 30 Minuten nachfragen
+const FEEDBACK_KEEP = 20;
+const FEEDBACK_KIND_LABELS = { idee: "💡 Idee", fehler: "🐞 Fehler", sonstiges: "💬 Sonstiges" };
 
 let feedbackReturn = "view-class";
+
+function loadMyFeedback() {
+  const list = readJsonStorage(FEEDBACK_KEY, []);
+  return Array.isArray(list) ? list.filter((f) => f && typeof f.ticket === "string") : [];
+}
+
+function saveMyFeedback(list) {
+  writeJsonStorage(FEEDBACK_KEY, list.slice(0, FEEDBACK_KEEP));
+}
+
+function newTicket() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Hat der Entwickler seit dem letzten Ansehen geantwortet (Status oder Text)? */
+function isUnseenReply(f) {
+  return Boolean(f.repliedAt) && !(f.seenAt >= f.repliedAt);
+}
+
+/** Antworten abholen (höchstens alle 30 Minuten, `force` beim Öffnen von „Idee oder Fehler?“). */
+async function checkFeedbackReplies({ force = false } = {}) {
+  const list = loadMyFeedback();
+  if (!list.length) return;
+  const last = Number(readJsonStorage(FEEDBACK_CHECKED_KEY, 0)) || 0;
+  if (!force && Date.now() - last < FEEDBACK_CHECK_MS) return;
+  try {
+    const res = await api("/api/feedback/status", { method: "POST", body: { tickets: list.map((f) => f.ticket) } });
+    writeJsonStorage(FEEDBACK_CHECKED_KEY, Date.now());
+    const byTicket = new Map(res.tickets.map((t) => [t.ticket, t]));
+    const gone = new Set(res.gone);
+    // Gelöschte Nachrichten (nach Ablauf der Speicherfrist) verschwinden auch hier.
+    saveMyFeedback(loadMyFeedback().filter((f) => !gone.has(f.ticket)).map((f) => {
+      const t = byTicket.get(f.ticket);
+      return t ? { ...f, closed: t.closed, outcome: t.outcome, outcomeLabel: t.outcomeLabel, reply: t.reply, repliedAt: t.repliedAt } : f;
+    }));
+  } catch {
+    return; // offline o. Ä. – beim nächsten Mal
+  }
+  renderFeedbackReplyHint();
+  if (!$("view-feedback").hidden) renderMyFeedback();
+}
+
+function renderFeedbackReplyHint() {
+  const unseen = loadMyFeedback().filter(isUnseenReply);
+  $("feedback-reply-hint").hidden = unseen.length === 0;
+  if (!unseen.length) return;
+  const f = unseen[0];
+  $("feedback-reply-preview").textContent = unseen.length > 1
+    ? `Der Entwickler hat auf ${unseen.length} deiner Nachrichten geantwortet.`
+    : `${f.outcomeLabel || "Antwort"}${f.reply ? `: ${f.reply}` : ""}`;
+}
+
+function markFeedbackSeen() {
+  const now = Date.now();
+  saveMyFeedback(loadMyFeedback().map((f) => (isUnseenReply(f) ? { ...f, seenAt: now } : f)));
+  $("feedback-reply-hint").hidden = true;
+}
+
+function feedbackStatusText(f) {
+  if (f.outcomeLabel) return f.outcomeLabel;
+  return f.closed ? "Gelesen" : "Noch offen";
+}
+
+function renderMyFeedback() {
+  const list = loadMyFeedback();
+  $("my-feedback").hidden = list.length === 0;
+  $("my-feedback-list").replaceChildren(...list.map((f) => el("li", { class: "card my-feedback-item" },
+    el("p", { class: "my-feedback-meta" },
+      el("span", { text: `${FEEDBACK_KIND_LABELS[f.kind] || "Nachricht"} · ${DATE_SHORT.format(new Date(f.createdAt))}` }),
+      el("span", { class: `feedback-status feedback-status-${f.outcome || (f.closed ? "closed" : "open")}`, text: feedbackStatusText(f) })),
+    el("p", { class: "my-feedback-text", text: f.text }),
+    f.reply ? el("p", { class: "my-feedback-reply" }, el("strong", { text: "Antwort: " }), document.createTextNode(f.reply)) : null)));
+}
 
 function openFeedback() {
   feedbackReturn = $("view-settings").hidden ? "view-class" : "view-settings";
@@ -3123,7 +3208,10 @@ function openFeedback() {
   $("input-feedback").value = "";
   showError("error-feedback", "");
   showNotice("");
+  renderMyFeedback();
+  markFeedbackSeen();
   show("view-feedback");
+  checkFeedbackReplies({ force: true });
 }
 
 function closeFeedback() {
@@ -3141,7 +3229,9 @@ async function onFeedbackSubmit(event) {
   button.disabled = true;
   showError("error-feedback", "");
   try {
-    await api("/api/feedback", { method: "POST", body: { kind, text }, token: state.membership.token });
+    const ticket = newTicket();
+    await api("/api/feedback", { method: "POST", body: { kind, text, ticket }, token: state.membership.token });
+    saveMyFeedback([{ ticket, kind, text: text.slice(0, 500), createdAt: Date.now(), closed: false }, ...loadMyFeedback()]);
     closeFeedback();
     showNotice("Danke! Deine Nachricht ist angekommen.");
   } catch (err) {
@@ -3952,6 +4042,8 @@ async function init() {
   $("button-feedback").addEventListener("click", openFeedback);
   $("button-feedback-footer").addEventListener("click", openFeedback);
   $("button-feedback-cancel").addEventListener("click", closeFeedback);
+  $("button-feedback-reply-show").addEventListener("click", openFeedback);
+  $("button-feedback-reply-ok").addEventListener("click", markFeedbackSeen);
   $("form-feedback").addEventListener("submit", onFeedbackSubmit);
   $("form-feedback").addEventListener("change", () => showError("error-feedback", ""));
   $("button-report-cancel").addEventListener("click", () => { reportingTask = null; show("view-class"); renderDay(); });

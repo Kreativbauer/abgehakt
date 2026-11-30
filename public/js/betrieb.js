@@ -250,14 +250,52 @@ $("button-load-reports").addEventListener("click", loadReports);
 
 const KIND_ICON = { idee: "💡", fehler: "🐞", sonstiges: "💬" };
 
+// Status für die Antwort – die Person sieht ihn in der App bei ihrer Nachricht.
+const OUTCOMES = [
+  ["done", "Umgesetzt / behoben"],
+  ["planned", "Geplant (bleibt in der Liste)"],
+  ["declined", "Wird nicht umgesetzt"],
+  ["explained", "Erklärung (z. B. kein Fehler)"],
+];
+
 function renderFeedback(f) {
-  return el("li", { class: "card feedback" },
+  const item = el("li", { class: "card feedback" },
     el("p", { class: "report-reason feedback-kind", text: `${KIND_ICON[f.kind] || ""} ${f.kindLabel} · ${DATETIME.format(new Date(f.createdAt))}` }),
     el("p", { class: "feedback-text", text: f.text }),
     el("p", { class: "hint", text: `Version ${f.appVersion} · ${f.platform}` }),
-    el("div", { class: "invite-actions" },
-      el("button", { class: "button button-small", type: "button", text: "Erledigt", onclick: () => doneFeedback(f) })),
+    f.outcome ? el("p", { class: "hint", text: `Bisher: ${f.outcomeLabel}${f.reply ? ` – „${f.reply}“` : ""}` }) : null,
   );
+  if (!f.canReply) {
+    item.append(el("p", { class: "hint", text: "Aus einer älteren App-Version – eine Antwort käme nicht an." }),
+      el("div", { class: "invite-actions" },
+        el("button", { class: "button button-small", type: "button", text: "Erledigt", onclick: () => doneFeedback(f) })));
+    return item;
+  }
+  const outcome = el("select", { class: "input", "aria-label": "Status" },
+    ...OUTCOMES.map(([v, label]) => el("option", { value: v, text: label })));
+  if (f.outcome) outcome.value = f.outcome;
+  const reply = el("textarea", { class: "input textarea", rows: "3", maxlength: "2000", placeholder: "Antwort (optional, bei „Erklärung“ nötig) – die Person sieht sie in der App" });
+  reply.value = f.reply || "";
+  const error = el("p", { class: "error", role: "alert", hidden: true });
+  item.append(
+    el("div", { class: "feedback-reply" }, outcome, reply, error),
+    el("div", { class: "invite-actions" },
+      el("button", { class: "button button-small button-primary", type: "button", text: "Antwort senden",
+        onclick: () => replyFeedback(f, outcome.value, reply.value, error) }),
+      el("button", { class: "button button-small", type: "button", text: "Ohne Antwort erledigt", onclick: () => doneFeedback(f) })),
+  );
+  return item;
+}
+
+async function replyFeedback(f, outcome, reply, error) {
+  error.hidden = true;
+  try {
+    await call(`/api/operator/feedback/${f.id}`, { method: "POST", body: { action: "reply", outcome, reply } });
+    await loadFeedback();
+  } catch (err) {
+    error.textContent = err.message;
+    error.hidden = false;
+  }
 }
 
 async function loadFeedback() {
