@@ -19,15 +19,17 @@ Das vollständige Konzept steht in `KONZEPT.md` – bei inhaltlichen Fragen dort
    und den „Was ist neu“-Eintrag dieser Version ergänzen. Die Testversion zeigt zusätzlich eine Build-Nummer
    („Version 0.36.0-3“ = 3. Commit dieses PRs; `deploy.yml` setzt sie nur dort in package.json, HTML und – mit
    Laufnummer – im Offline-Speicher, nie committen). Bei Änderungen an Skript, Styles, HTML oder Worker-Code (`public/`, `src/`) gegenüber `main` also
-   die Version erhöhen – an allen Stellen gleichzeitig:
-   - `version` in `package.json`
-   - alle `?v=…`-Angaben und angezeigten „Version x.y.z“ in den HTML-Dateien (`public/**/*.html`)
-   - `VERSION` in `public/sw.js` (neuer Cache für den Offline-Modus)
-   - `npm install --package-lock-only`, damit `package-lock.json` mitzieht
+   die Version erhöhen – **immer mit `npm run bump -- patch|minor|major|x.y.z`** (`scripts/version.js`, `--dry` zeigt nur an).
+   Das setzt alle Stellen auf einmal: `package.json`, `package-lock.json`, `?v=…` und die angezeigte Version
+   (`>Version x.y.z<`) in `public/**/*.html`, `VERSION` in `public/sw.js`. **Nie per Suchen-und-Ersetzen über alle Dateien**
+   – das hat schon Einträge in „Was ist neu“ und Fließtext umbenannt. Im Fließtext keine Versionsnummern („Version x.y.z“
+   meldet `npm run check` als falsch), lieber ein Datum.
    Schema: `MAJOR.MINOR.PATCH` – Fehlerbehebung = PATCH, neue Funktion = MINOR.
    `npm run check` prüft, dass alles zusammenpasst; der Deploy bricht sonst ab.
-   Neue Funktion (MINOR, `x.y.0`) → oben in `public/js/changelog.js` einen Eintrag „Was ist neu“ ergänzen:
-   1–3 kurze Sätze in Alltagssprache aus Sicht der Nutzer. Fehlerbehebungen (PATCH) bekommen keinen.
+   Neue Funktion (MINOR, `x.y.0`): `npm run bump -- minor` legt oben in `public/js/changelog.js` einen Eintrag mit „TODO“
+   an – durch 1–3 kurze Sätze in Alltagssprache aus Sicht der Nutzer ersetzen (`npm run check` schlägt bis dahin fehl, ebenso
+   bei doppelten oder falsch sortierten Versionen). Fehlerbehebungen (PATCH) bekommen keinen Eintrag.
+   Wird ein offener PR von PATCH zu MINOR: `npm run bump -- x.y.0` mit der passenden Nummer.
 
 2. **Nie Daten löschen oder überschreiben.**
    - Datenbank-Migrationen in `migrations/` sind nur additiv: neue Tabellen, neue Spalten,

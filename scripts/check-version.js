@@ -3,6 +3,8 @@
 //     der Version in package.json überein.
 //  2. Kein Inline-Code im HTML (<script> mit Inhalt, <style>, style="…", on…="…", javascript:).
 //  3. Migrationen löschen oder überschreiben keine Daten (kein DROP, DELETE, TRUNCATE, UPDATE, REPLACE).
+//     Dazu „Was ist neu“: Eintrag für x.y.0, keine doppelten/unsortierten Versionen, kein „TODO“.
+//     Version ändern immer mit `npm run bump` (scripts/version.js).
 //  4. Optional: `node scripts/check-version.js <git-ref>` – wenn sich seit <git-ref> Dateien in
 //     public/ oder src/ geändert haben, muss auch die Version erhöht worden sein.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -67,6 +69,16 @@ for (const file of [...walk(join(root, "public")), ...walk(join(root, "src"))]) 
 {
   const changelog = readFileSync(join(root, "public", "js", "changelog.js"), "utf8");
   const listed = [...changelog.matchAll(/version: "([^"]+)"/g)].map((m) => m[1]);
+  const num = (v) => v.split(".").reduce((a, n) => a * 1000 + Number(n), 0);
+  if (new Set(listed).size !== listed.length) {
+    errors.push(`public/js/changelog.js: Version doppelt (${listed.filter((v, i) => listed.indexOf(v) !== i).join(", ")}) – Einträge nie per Suchen-und-Ersetzen umbenennen`);
+  }
+  if (listed.some((v, i) => i > 0 && num(v) >= num(listed[i - 1]))) {
+    errors.push("public/js/changelog.js: Einträge müssen absteigend sortiert sein (neueste zuerst)");
+  }
+  if (/TODO/.test(changelog)) {
+    errors.push("public/js/changelog.js: Eintrag enthält noch „TODO“ – bitte ausfüllen (npm run bump legt ihn so an)");
+  }
   if (/^\d+\.\d+\.0$/.test(version) && !listed.includes(version)) {
     errors.push(`public/js/changelog.js: Eintrag für ${version} fehlt (neue Funktion → kurz in Alltagssprache beschreiben)`);
   }

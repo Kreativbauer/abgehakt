@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "check": "node scripts/check-version.js",
+    "bump": "node scripts/version.js",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "wrangler deploy",
