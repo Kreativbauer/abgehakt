@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "de.nilskaplan.abgehakt",
       "sha256_cert_fingerprints": [
-        "1F:15:89:56:9B:5D:9F:09:7A:24:B4:7F:3E:23:A7:F2:0F:9F:4B:C7:47:1E:7D:AF:EB:A1:D9:62:91:50:CD:53"
+        "1F:15:89:56:9B:5D:9F:09:7A:24:B4:7F:3E:23:A7:F2:0F:9F:4B:C7:47:1E:7D:AF:EB:A1:D9:62:91:50:CD:53",
+        "BC:70:02:1C:23:39:84:79:D2:4C:7A:FC:2F:42:11:3B:6F:AA:88:6F:F8:28:93:57:2F:39:B9:D5:2B:85:3B:AA"
       ]
     }
   }
