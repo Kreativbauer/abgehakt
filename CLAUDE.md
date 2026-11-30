@@ -82,7 +82,7 @@ Das vollständige Konzept steht in `KONZEPT.md` – bei inhaltlichen Fragen dort
 public/              statische Dateien (werden direkt von Cloudflare ausgeliefert)
   _headers           Sicherheits- und Cache-Header (/app/* mit noindex)
   index.html         öffentliche Startseite (vorerst noindex), img/ (Bild der App), sitemap.xml, robots.txt
-  impressum.html, datenschutz.html   Rechtliches (/impressum, /datenschutz); beide noindex (Name/Anschrift)
+  impressum.html, datenschutz.html, nutzungsregeln.html   Rechtliches (/impressum, /datenschutz, /nutzungsregeln); noindex
   sw.js              Service Worker (Offline-Modus), manifest.webmanifest, icons/ (Home-Bildschirm)
   app/index.html     die App: Beitreten, Klassen-Heft (noindex)
   css/, js/          Styles und Skripte (mit ?v=<Version> eingebunden); js/changelog.js = „Was ist neu“
@@ -223,8 +223,15 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   Anonym: gespeichert werden nur Text, Art, App-Version und grobe Geräteart – keine Person, keine Klasse
   (`feedback.sender_hash` ist für neue Nachrichten leer). Die Begrenzung steht getrennt in `feedback_limits`
   (SHA-256 der member-ID + Uhrzeit, Migration 0017), der tägliche Lauf löscht sie nach 24 Stunden.
-- Betreiber liest in `/betrieb` → „Feedback laden“, hakt ab („Erledigt“). Täglicher Lauf löscht
-  Erledigtes nach 6 Monaten, alles nach spätestens 12 Monaten.
+- Betreiber liest in `/betrieb` → „Feedback laden“ und antwortet: Status (`feedback.outcome`: `done` Umgesetzt,
+  `planned` Geplant – bleibt in der Liste, `declined` Wird nicht umgesetzt, `explained` Erklärung – Text Pflicht) + optionaler
+  Text (`reply`), oder „Ohne Antwort erledigt“. Täglicher Lauf löscht Erledigtes nach 6 Monaten, alles nach spätestens 12 Monaten.
+- **Antworten bleiben anonym** (Migration 0019): Die App erzeugt pro Nachricht eine zufällige Kennung (`newTicket()`), die nur
+  auf dem Gerät liegt (localStorage `abgehakt.feedback`, max. 20); der Server speichert nur `ticket_hash`. Abholen ohne
+  Anmeldung über `POST /api/feedback/status { tickets }` (max. 30, Rate-Limit `feedback-status`, unbekannte → `gone`),
+  höchstens alle 30 Minuten (`checkFeedbackReplies()`, nach dem Laden des Hefts) und beim Öffnen von „Idee oder Fehler?“.
+  Neue Antwort → Hinweis im Heft („Antwort auf deine Nachricht“); dort und unter „Deine Nachrichten“ Status + Antwort.
+  Bewusst **keine** Push-Benachrichtigung: dafür müsste die Kennung mit einem Abo (= Person) verknüpft werden.
 
 ## Alters-Bestätigung
 

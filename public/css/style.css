@@ -808,6 +808,23 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .feedback-kind { color: var(--accent-hover); }
 .feedback-text { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .feedback .hint { margin: 6px 0 0; }
+/* Idee oder Fehler: eigene Nachrichten mit Status und Antwort */
+.my-feedback { margin-top: 24px; }
+.my-feedback-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.my-feedback-item { padding: 12px 14px; }
+.my-feedback-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 0; color: var(--text-muted); font-size: 0.8125rem; }
+.my-feedback-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-muted); font-size: 0.875rem;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.my-feedback-reply { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.feedback-preview { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.feedback-status { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  color: var(--text-muted); background: var(--surface-hover); }
+.feedback-status-done { color: var(--subject-green); background: var(--subject-green-bg); }
+.feedback-status-planned { color: var(--subject-blue); background: var(--subject-blue-bg); }
+.feedback-status-declined { color: var(--subject-gray); background: var(--subject-gray-bg); }
+.feedback-status-explained { color: var(--subject-purple); background: var(--subject-purple-bg); }
+.feedback-reply { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 
 /* ---------- Aktualisieren ---------- */
 

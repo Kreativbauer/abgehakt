@@ -7,6 +7,13 @@
 
 const CHANGELOG = [
   {
+    version: "0.40.0",
+    items: [
+      "Auf „Idee oder Fehler?“ kann der Entwickler jetzt antworten – trotzdem bleibt deine Nachricht anonym. Antworten und den Stand deiner Nachrichten findest du unter „Idee oder Fehler?“.",
+      "Neu: kurze Nutzungsregeln (unten auf der Seite verlinkt).",
+    ],
+  },
+  {
     version: "0.39.0",
     items: [
       "Unter „Termine“ gibt es jetzt einen Kalender: Du siehst auf einen Blick, wann Schulaufgaben, Tests und andere Termine anstehen. Tippe auf einen Tag, um seine Termine zu sehen.",

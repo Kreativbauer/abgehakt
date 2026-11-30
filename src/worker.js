@@ -10,7 +10,7 @@ import { deleteAccount, linkMember, startLogin, verifyLogin } from "./api/accoun
 import { createClass, createInvite, deleteClass, listInvites, renameClass, revokeInvite } from "./api/classes.js";
 import { operatorDeleteClass, operatorListReports, operatorRemoveMember, operatorResolveReport } from "./api/operator.js";
 import { listReports, reportTask, resolveReport } from "./api/reports.js";
-import { operatorListFeedback, operatorResolveFeedback, sendFeedback } from "./api/feedback.js";
+import { feedbackStatus, operatorListFeedback, operatorResolveFeedback, sendFeedback } from "./api/feedback.js";
 import { archiveSubject, chooseSubjects, createSubject, listSubjects, setTimetable, updateSubject } from "./api/subjects.js";
 import { gateActive, testGate } from "./lib/testgate.js";
 import { runDailyCleanup } from "./jobs/cleanup.js";
@@ -68,6 +68,7 @@ const ROUTES = [
   ["POST", "/api/operator/reports/:id", operatorResolveReport, "operator"],
   ["POST", "/api/tasks/:id/report", reportTask],
   ["POST", "/api/feedback", sendFeedback],
+  ["POST", "/api/feedback/status", feedbackStatus, "feedback-status"],
   ["GET", "/api/subjects", listSubjects],
   ["POST", "/api/subjects", createSubject],
   ["PATCH", "/api/subjects/:id", updateSubject],
