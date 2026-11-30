@@ -8,6 +8,11 @@
 //   feedback – neue Idee / neuer Fehler · reports – Admins halten einen gemeldeten Eintrag für in Ordnung
 //   classes  – neue Klasse angelegt (standardmäßig aus)
 // Die Nachrichten enthalten keine Inhalte aus Heften und keine Klassennamen.
+//
+// Zusätzlich Pushover (optional, für die native Betriebs-App ohne Web Push): Sind die Cloudflare-Secrets
+// PUSHOVER_TOKEN (API-Token der Pushover-„Application“) und PUSHOVER_USER (User Key) gesetzt, geht jeder Anlass sofort
+// auch an die Pushover-App – immer alle drei Anlässe und **nur inhaltsleer** (`plain`): Pushover liest im Klartext mit,
+// deshalb nie Text aus Feedback oder Heften, nie Klassennamen. So braucht es keinen Eintrag in der Datenschutzerklärung.
 import { ApiError, json, readJson } from "../lib/http.js";
 import { newId } from "../lib/crypto.js";
 import { deleteOperatorPushStmts } from "../lib/purge.js";
@@ -85,10 +90,16 @@ export async function operatorPushTest(request, env) {
   return json({ ok: true });
 }
 
-/** Benachrichtigung an alle Betreiber-Geräte, die diesen Anlass eingeschaltet haben. Fehler stören den Aufrufer nie. */
-export async function enqueueOperator(env, kind, body) {
+/**
+ * Benachrichtigung an alle Betreiber-Geräte, die diesen Anlass eingeschaltet haben, und – falls eingerichtet – an
+ * Pushover. `plain` = Text ohne Inhalte für Pushover (Standard: `body`, wenn der schon keine Inhalte enthält).
+ * Fehler stören den Aufrufer nie.
+ */
+export async function enqueueOperator(env, kind, body, { plain = body } = {}) {
   const column = COLUMNS[kind];
-  if (!column || !pushConfigured(env)) return;
+  if (!column) return;
+  await sendPushover(env, plain);
+  if (!pushConfigured(env)) return;
   try {
     const payload = JSON.stringify({ title: "Abgehakt · Betrieb", body, tag: `op-${kind}`, url: "/betrieb" });
     await env.DB.prepare(
@@ -97,5 +108,21 @@ export async function enqueueOperator(env, kind, body) {
     ).bind(payload, Date.now()).run();
   } catch (err) {
     console.error("Betreiber-Benachrichtigung nicht eingereiht:", err.message);
+  }
+}
+
+/** Sofort an Pushover schicken (nur wenn beide Secrets gesetzt sind). Höchstens 3 Sekunden, Fehler nur ins Log. */
+async function sendPushover(env, message) {
+  if (!env.PUSHOVER_TOKEN || !env.PUSHOVER_USER) return;
+  try {
+    const res = await fetch("https://api.pushover.net/1/messages.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: env.PUSHOVER_TOKEN, user: env.PUSHOVER_USER, title: "Abgehakt · Betrieb", message }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) console.error(`Pushover hat die Benachrichtigung nicht angenommen (${res.status}).`);
+  } catch (err) {
+    console.error("Pushover nicht erreichbar:", err.message);
   }
 }

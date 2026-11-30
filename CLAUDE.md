@@ -420,6 +420,13 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   `operator_push_outbox` (wird im 5-Minuten-Lauf zuerst verschickt). Anlässe über `enqueueOperator()`: neue Idee/neuer
   Fehler (Anfang des Textes), Meldung von Admins als „in Ordnung“ markiert, neue Klasse (standardmäßig aus). Keine
   Heft-Inhalte, keine Klassennamen. Endpunkte unter `/api/operator/push*`, geschützt mit `OPERATOR_KEY`.
+- **Pushover für den Betreiber** (Wunsch von Nils, für die native Betriebs-App im privaten Repo
+  `Kreativbauer/abgehakt-betrieb-ios`, die kein Web Push kann): Sind die Cloudflare-Secrets `PUSHOVER_TOKEN` und
+  `PUSHOVER_USER` gesetzt, schickt `enqueueOperator()` jeden Anlass (Feedback, Meldungen, neue Klasse – unabhängig von den
+  Schaltern auf `/betrieb`) sofort zusätzlich an `api.pushover.net` (`sendPushover()`, max. 3 s, Fehler nur ins Log).
+  **Nur inhaltsleere Texte** (`plain`-Option, bei Feedback nur die Art) – Pushover liest im Klartext mit; deshalb kein
+  Eintrag in der Datenschutzerklärung. Wer hier Inhalte mitschicken will, muss die Datenschutzerklärung anpassen.
+  Ohne Secrets (z. B. Testversion) passiert nichts.
 - Offline-Änderungen: zusätzlich alle 30 Sekunden erneut senden, solange die App sichtbar ist und etwas wartet.
 
 ## Was ist neu (Technik)
