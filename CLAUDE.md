@@ -312,7 +312,8 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   „Alles · Hausaufgaben · Termine“ (pro Gerät, `abgehakt.kindFilter`), nur sichtbar, wenn es Termine gibt.
   Termine kann man nicht abhaken (Kalender-Symbol statt Haken).
   Unter „Termine“ steht oben ein Monats-Kalender (`renderCalendar()`, `state.calMonth`/`state.calDay`): Tage mit Terminen
-  sind markiert (Punkte in Fachfarbe). Jeder Tag lässt sich antippen und zeigt nur seine Termine („Alle Termine zeigen“ hebt es auf);
+  sind markiert (Punkte in der Farbe der Art, `eventColor()`: Schulaufgabe rot, Kurzarbeit orange, Test grün, Referat blau,
+  sonstige Termine nach ihrem Namen aus lila/pink/grau; Legende darunter, gleiche Farbe am Kalender-Symbol des Termins). Jeder Tag lässt sich antippen und zeigt nur seine Termine („Alle Termine zeigen“ hebt es auf);
   „Eintragen“ heißt dann „Für <Tag> eintragen“ und öffnet das Formular mit diesem Datum und Art Schulaufgabe
   (`openTaskForm(null, { dueDate, kind })`).
   Er zeigt alle geladenen Termine (ab 60 Tagen zurück), auch jeden Eintrag einer Reihe.
