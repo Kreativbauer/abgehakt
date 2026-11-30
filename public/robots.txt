@@ -6,4 +6,4 @@ Disallow: /api/
 
 # Vorerst nicht veröffentlicht: Startseite trägt noindex, deshalb keine Sitemap.
 # Zum Veröffentlichen wieder eintragen:
-# Sitemap: https://abgehakt.nilskaplan8.workers.dev/sitemap.xml
+# Sitemap: @@APP_URL@@/sitemap.xml

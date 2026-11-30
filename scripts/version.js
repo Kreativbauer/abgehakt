@@ -1,19 +1,15 @@
-// Zentrale Versionsverwaltung: setzt die Version an ALLEN Stellen auf einmal (siehe CLAUDE.md, Regel 1).
+// Version erhöhen – ändert config.json (die eine Stelle für die Version), dazu package.json/package-lock.json und
+// bei neuer Funktion den Eintrag in „Was ist neu“. In public/ steht nur @@VERSION@@ (scripts/einsetzen.js setzt beim
+// Veröffentlichen ein). Version von Hand in config.json ändern geht auch – dann package.json mit `npm run bump -- x.y.z`
+// nachziehen (npm run check meldet es).
 //
 //   npm run bump -- patch        0.38.1 → 0.38.2   (Fehlerbehebung)
 //   npm run bump -- minor        0.38.1 → 0.39.0   (neue Funktion – legt den „Was ist neu“-Eintrag als TODO an)
 //   npm run bump -- major        0.38.1 → 1.0.0
 //   npm run bump -- 1.2.3        genau diese Version
 //   npm run bump -- patch --dry  nur anzeigen, nichts ändern
-//
-// Quelle ist package.json. Geändert werden nur diese Stellen (kein Suchen-und-Ersetzen im Fließtext):
-//   - package.json und package-lock.json („version“)
-//   - public/**/*.html: alle ?v=… und die angezeigte Version (<… class="status">Version x.y.z</…>)
-//   - public/sw.js: const VERSION = "…" (neuer Offline-Speicher)
-//   - public/js/changelog.js: bei x.y.0 ein neuer Eintrag mit TODO (npm run check schlägt fehl, bis er ausgefüllt ist)
-// Danach läuft npm run check.
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
-import { join, extname } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { execSync } from "node:child_process";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -22,7 +18,9 @@ const dry = args.includes("--dry");
 const what = args.find((a) => !a.startsWith("--"));
 
 const pkgPath = join(root, "package.json");
-const old = JSON.parse(readFileSync(pkgPath, "utf8")).version;
+const configPath = join(root, "config.json");
+const old = JSON.parse(readFileSync(configPath, "utf8")).version;
+const oldPkg = JSON.parse(readFileSync(pkgPath, "utf8")).version;
 const parse = (v) => v.split(".").map(Number);
 
 let next;
@@ -34,14 +32,13 @@ else if (["patch", "minor", "major"].includes(what)) {
   console.error("Aufruf: npm run bump -- patch | minor | major | x.y.z   (optional --dry)");
   process.exit(1);
 }
-if (next === old) {
+if (next === old && oldPkg === old) {
   console.error(`Version ist schon ${old}.`);
   process.exit(1);
 }
 const older = (() => { const a = parse(next), b = parse(old); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; })();
 if (older) console.warn(`Achtung: ${next} ist kleiner als ${old}.`);
 
-const esc = (s) => s.replace(/\./g, "\\.");
 const changes = [];
 function update(file, fn) {
   const before = readFileSync(file, "utf8");
@@ -51,25 +48,15 @@ function update(file, fn) {
   if (!dry) writeFileSync(file, after);
 }
 
-// package.json / package-lock.json
-update(pkgPath, (s) => s.replace(`"version": "${old}"`, `"version": "${next}"`));
+// config.json (die eine Stelle) und package.json / package-lock.json (für npm)
+update(configPath, (s) => `${JSON.stringify({ ...JSON.parse(s), version: next }, null, 2)}\n`);
+update(pkgPath, (s) => s.replace(`"version": "${oldPkg}"`, `"version": "${next}"`));
 update(join(root, "package-lock.json"), (s) => {
   const lock = JSON.parse(s);
   lock.version = next;
   if (lock.packages && lock.packages[""]) lock.packages[""].version = next;
   return `${JSON.stringify(lock, null, 2)}\n`;
 });
-
-// HTML: ?v=… und angezeigte Version – nur in Elementen (>Version x.y.z<), nie im Fließtext.
-const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
-for (const file of walk(join(root, "public")).filter((f) => extname(f) === ".html")) {
-  update(file, (s) => s
-    .replace(new RegExp(`\\?v=${esc(old)}(?![\\w.-])`, "g"), `?v=${next}`)
-    .replace(new RegExp(`(>\\s*)Version ${esc(old)}(?=\\s*<)`, "g"), `$1Version ${next}`));
-}
-
-// Service Worker
-update(join(root, "public", "sw.js"), (s) => s.replace(`const VERSION = "${old}";`, `const VERSION = "${next}";`));
 
 // „Was ist neu“ bei neuer Funktion (x.y.0): Eintrag mit TODO anlegen, falls noch keiner da ist.
 if (/\.0$/.test(next)) {

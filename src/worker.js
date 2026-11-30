@@ -2,7 +2,7 @@
 // Statische Dateien aus /public liefert Cloudflare direkt aus (Header siehe public/_headers).
 // Dieser Worker bearbeitet nur Anfragen unter /api/*.
 
-import pkg from "../package.json";
+import config from "../config.json";
 import { ApiError, errorResponse, json, rateLimit } from "./lib/http.js";
 import { checkCode, join } from "./api/join.js";
 import { exportMyData, me, remember, restore } from "./api/me.js";
@@ -20,7 +20,7 @@ import { addMember, createOwnCode, createPersonalCode, leaveClass, listMembers, 
 import { createTask, deleteTask, listDeletedTasks, listTasks, restoreTask, setTaskState, updateTask } from "./api/tasks.js";
 import { operatorPushDelete, operatorPushSave, operatorPushStatus, operatorPushTest } from "./api/operator-push.js";
 
-const VERSION = pkg.version;
+const VERSION = config.version;
 const DAILY_CRON = "23 2 * * *"; // muss zu wrangler.jsonc passen
 
 async function health(env) {

@@ -6,7 +6,7 @@
   "description": "Abgehakt – das kostenlose Klassen-Hausaufgabenheft (Cloudflare Workers + D1)",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "node scripts/einsetzen.js --out .dev-public && wrangler dev --assets .dev-public",
     "check": "node scripts/check-version.js",
     "bump": "node scripts/version.js",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",

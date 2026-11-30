@@ -54,31 +54,24 @@ jobs:
           node-version: 22
       - run: npm ci
       # Ein Pull Request sammelt mehrere Änderungen unter EINER Versionsnummer (erst das Mergen zählt). Die Testversion
-      # zeigt zusätzlich die Build-Nummer: „Version 0.36.0-3“ = dritter Stand dieses PRs. Gesetzt in package.json
-      # (→ /api/health), in der angezeigten Version und – mit Laufnummer, damit jede Fassung neu geladen wird – im
-      # Offline-Speicher (sw.js, ?v=). Nur hier im Ablauf, wird nicht committet.
-      - name: Build-Nummer der Testversion setzen
+      # zeigt zusätzlich die Build-Nummer: „Version 0.36.0-3“ = dritter Stand dieses PRs. Die Werte (Version, Adresse,
+      # Kontakt-E-Mail) stehen nur in config.json; scripts/einsetzen.js setzt sie hier in public/ ein – mit Laufnummer im
+      # Offline-Speicher (?v=, sw.js), damit jede Fassung neu geladen wird. Nur hier im Ablauf, wird nicht committet.
+      - name: Werte einsetzen (Version mit Build-Nummer, Adresse der Testversion, Anschrift)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ANSCHRIFT_STRASSE: ${{ secrets.ANSCHRIFT_STRASSE }}
+          ANSCHRIFT_ORT: ${{ secrets.ANSCHRIFT_ORT }}
         run: |
           set -euo pipefail
-          V=$(node -p "require('./package.json').version")
+          V=$(node -p "require('./config.json').version")
           N=$(git rev-list --count "$BASE_SHA..$HEAD_SHA")
           SHOWN="$V-$N"
           CACHE="$SHOWN.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          sed -i "s/const VERSION = \"$V\"/const VERSION = \"$CACHE\"/" public/sw.js
-          grep -rl --include='*.html' "$V" public | xargs sed -i -e "s/?v=$V\b/?v=$CACHE/g" -e "s/Version $V\b/Version $SHOWN/g"
-          sed -i "s/\"version\": \"$V\"/\"version\": \"$SHOWN\"/" package.json
-          grep -q "const VERSION = \"$CACHE\"" public/sw.js
-          grep -q "\"version\": \"$SHOWN\"" package.json
+          node scripts/einsetzen.js --version "$SHOWN" --cache-version "$CACHE" \
+            --app-url "https://abgehakt-test.nilskaplan8.workers.dev" --write-config
           echo "Testversion: Version $SHOWN (Offline-Speicher $CACHE)" | tee -a "$GITHUB_STEP_SUMMARY"
-      # Anschrift steht nicht im Code, nur als Secret (fehlt sie, zeigt die Testversion einen Hinweistext).
-      - name: Anschrift für Impressum einsetzen
-        env:
-          ANSCHRIFT_STRASSE: ${{ secrets.ANSCHRIFT_STRASSE }}
-          ANSCHRIFT_ORT: ${{ secrets.ANSCHRIFT_ORT }}
-        run: node scripts/anschrift-einsetzen.js
       - name: Datenbank-Migrationen anwenden (Test-Datenbank)
         uses: cloudflare/wrangler-action@v4
         with:
@@ -156,12 +149,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      # Anschrift steht nicht im Code, nur als Secret – fehlt sie, wird nicht veröffentlicht (Impressumspflicht).
-      - name: Anschrift für Impressum einsetzen
+      # Werte aus config.json und die Anschrift (nur als Secret) einsetzen – fehlt die Anschrift, wird nicht veröffentlicht
+      # (Impressumspflicht).
+      - name: Werte einsetzen (Version, Adresse, Anschrift)
         env:
           ANSCHRIFT_STRASSE: ${{ secrets.ANSCHRIFT_STRASSE }}
           ANSCHRIFT_ORT: ${{ secrets.ANSCHRIFT_ORT }}
-        run: node scripts/anschrift-einsetzen.js --pflicht
+        run: node scripts/einsetzen.js --pflicht
       - name: Datenbank-Migrationen anwenden
         uses: cloudflare/wrangler-action@v4
         with:

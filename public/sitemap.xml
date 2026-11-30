@@ -3,6 +3,6 @@
      Bei eigener Domain die Adresse hier, in robots.txt und in index.html (canonical, og:*) anpassen. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://abgehakt.nilskaplan8.workers.dev/</loc>
+    <loc>@@APP_URL@@/</loc>
   </url>
 </urlset>

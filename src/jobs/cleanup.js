@@ -5,6 +5,7 @@
 //
 // „Aktiv“ = irgendjemand hat die Klasse benutzt (classes.last_active_at, siehe src/lib/auth.js).
 // Wird eine gewarnte Klasse wieder benutzt, ist last_active_at > deletion_warned_at → Warnung hinfällig.
+import config from "../../config.json";
 import { ACCOUNT_SESSION_MAX_IDLE_MS } from "../lib/auth.js";
 import { purgeClass } from "../lib/purge.js";
 import { sendDeletionWarning } from "../lib/email.js";
@@ -37,7 +38,7 @@ export async function runDailyCleanup(env, now = Date.now()) {
         AND (deletion_warned_at IS NULL OR deletion_warned_at < last_active_at)
       LIMIT ${MAX_PER_RUN}`
   ).bind(now - (DELETE_AFTER - WARN_BEFORE)).all();
-  const appUrl = env.APP_URL || "https://abgehakt.nilskaplan8.workers.dev/app/";
+  const appUrl = env.APP_URL || `${config.appUrl}/app/`;
   for (const c of toWarn) {
     const { results: admins } = await env.DB.prepare(
       `SELECT DISTINCT a.email FROM members m JOIN accounts a ON a.id = m.account_id

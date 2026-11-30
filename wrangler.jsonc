@@ -46,10 +46,8 @@
   // liegt als Secret bei Cloudflare, nie im Repository.
   "vars": {
     "EMAIL_FROM": "Abgehakt <onboarding@resend.dev>",
-    "APP_URL": "https://abgehakt.nilskaplan8.workers.dev/app/",
-    // Absender-Angabe für Benachrichtigungen (VAPID). Die Schlüssel VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY
-    // liegen als Secrets bei Cloudflare (eingetragen); ohne sie sind Benachrichtigungen aus.
-    "VAPID_SUBJECT": "mailto:info@skyhome42.de"
+    // Adresse der App (APP_URL) und Absender-Angabe für Benachrichtigungen (VAPID_SUBJECT = Kontakt-E-Mail) kommen aus
+    // config.json. Die Schlüssel VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY liegen als Secrets bei Cloudflare (eingetragen).
   },
 
   // Täglicher Lauf um 02:23 UTC (≈ 3–4 Uhr nachts in Deutschland): inaktive Klassen warnen und
@@ -100,7 +98,6 @@
       "vars": {
         "EMAIL_FROM": "Abgehakt Test <onboarding@resend.dev>",
         "APP_URL": "https://abgehakt-test.nilskaplan8.workers.dev/app/",
-        "VAPID_SUBJECT": "mailto:info@skyhome42.de",
         // Nur hier: Anmeldecodes ohne E-Mail direkt in der App anzeigen (src/api/account.js). Nie beim echten Worker!
         "TEST_SHOW_CODES": "1",
         // Nur hier: Passwort-Schutz der Testversion (Secret TEST_PASSWORD, kommt aus dem GitHub-Secret über deploy.yml).

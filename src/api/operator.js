@@ -7,6 +7,7 @@
 //   POST /api/operator/reports/:id    { action }     "dismiss" (= ist in Ordnung) | "hide" | "warn" | "delete_class"
 //
 // OPERATOR_KEY ist ein Cloudflare-Secret (mindestens 32 Zeichen). Ohne Secret ist das Werkzeug aus.
+import config from "../../config.json";
 import { ApiError, json, readJson } from "../lib/http.js";
 import { normalizeCode, sha256Hex } from "../lib/crypto.js";
 import { deleteUnusedAccountStmts, purgeClass, removeMemberStmts } from "../lib/purge.js";
@@ -122,7 +123,7 @@ export async function operatorResolveReport(request, env, { id }) {
     let sent = 0;
     for (const a of admins) {
       try {
-        await sendReportWarning(env, a.email, cls ? cls.name : "", report.snapshot_title, env.APP_URL || "");
+        await sendReportWarning(env, a.email, cls ? cls.name : "", report.snapshot_title, env.APP_URL || `${config.appUrl}/app/`);
         sent++;
       } catch (err) {
         console.error("Verwarnung nicht zugestellt:", err.message);

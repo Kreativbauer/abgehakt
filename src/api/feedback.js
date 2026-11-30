@@ -7,7 +7,7 @@ import { newId, sha256Hex } from "../lib/crypto.js";
 import { requireMember } from "../lib/auth.js";
 import { requireOperator } from "./operator.js";
 import { enqueueOperator } from "./operator-push.js";
-import pkg from "../../package.json";
+import config from "../../config.json";
 
 const KINDS = { idee: "Idee", fehler: "Fehler", sonstiges: "Sonstiges" };
 const MAX_PER_DAY = 5;
@@ -41,7 +41,7 @@ export async function sendFeedback(request, env) {
     env.DB.prepare(
       `INSERT INTO feedback (id, kind, text, app_version, platform, sender_hash, created_at)
        VALUES (?, ?, ?, ?, ?, '', ?)`
-    ).bind(newId(), body.kind, text, pkg.version, platformOf(request), now),
+    ).bind(newId(), body.kind, text, config.version, platformOf(request), now),
   ]);
   const preview = text.length > 120 ? `${text.slice(0, 117).trimEnd()} …` : text;
   await enqueueOperator(env, "feedback", `${KINDS[body.kind]}: ${preview}`);
