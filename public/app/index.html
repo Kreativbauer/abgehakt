@@ -468,19 +468,21 @@
       <div class="card device-zone">
         <h2 class="section-title">Als App installieren</h2>
         <p id="install-card-text" class="hint"></p>
-        <button id="button-install-again" class="button" type="button" hidden>Anleitung zeigen</button>
+        <div class="invite-actions">
+          <button id="button-install-again" class="button button-small" type="button" hidden>Anleitung</button>
+        </div>
       </div>
 
       <div class="card device-zone">
         <h2 class="section-title">Was ist neu</h2>
         <p class="hint">Die Neuerungen der letzten Versionen.</p>
-        <button id="button-changelog" class="button" type="button">Neuerungen ansehen</button>
+        <button id="button-changelog" class="button button-small" type="button">Neuerungen ansehen</button>
       </div>
 
       <div class="card device-zone">
         <h2 class="section-title">Idee oder Fehler?</h2>
         <p class="hint">Dir fehlt etwas oder etwas funktioniert nicht? Schreib es dem Entwickler von Abgehakt – anonym.</p>
-        <button id="button-feedback" class="button" type="button">Idee oder Fehler melden</button>
+        <button id="button-feedback" class="button button-small" type="button">Idee oder Fehler melden</button>
       </div>
 
       <div class="card device-zone">
@@ -498,7 +500,7 @@
         <p class="hint">Lade alles herunter, was Abgehakt zu dir in dieser Klasse gespeichert hat: Name, Häkchen, Notizen, private Aufgaben, Einstellungen. Löschen: unten „Klasse verlassen“.</p>
         <p id="mydata-done" class="hint" role="status"></p>
         <p id="error-mydata" class="error" role="alert" hidden></p>
-        <button id="button-mydata" class="button" type="button">Meine Daten herunterladen</button>
+        <button id="button-mydata" class="button button-small" type="button">Meine Daten herunterladen</button>
       </div>
 
       <div class="card device-zone">
@@ -506,7 +508,7 @@
         <p class="hint">Zum Beispiel ein neues Handy oder ein Tablet: Erzeuge hier einen Code und gib ihn auf dem anderen Gerät ein. Du bist dort dieselbe Person – mit deinen Häkchen und Notizen. Dieses Gerät bleibt angemeldet.</p>
         <div id="own-code-box"></div>
         <p id="error-own-code" class="error" role="alert" hidden></p>
-        <button id="button-own-code" class="button" type="button">Code erzeugen</button>
+        <button id="button-own-code" class="button button-small" type="button">Code erzeugen</button>
       </div>
 
 
@@ -514,7 +516,7 @@
         <h2 class="section-title">Klasse verlassen</h2>
         <p class="hint">Du verlässt die Klasse auf allen Geräten. Deine Häkchen, Notizen und privaten Aufgaben werden gelöscht, dein Name wird zu „Ehemaliges Mitglied“. Zurück kommst du nur mit einem neuen Code.</p>
         <p id="error-leave" class="error" role="alert" hidden></p>
-        <button id="button-leave" class="button button-danger" type="button">Klasse verlassen</button>
+        <button id="button-leave" class="button button-small button-danger" type="button">Klasse verlassen</button>
       </div>
 
       <div class="card danger-zone">
@@ -522,7 +524,7 @@
         <p class="hint">Du trittst aus allen Klassen auf diesem Gerät aus. Dabei werden deine Häkchen, Notizen und privaten Aufgaben gelöscht, dein Name wird jeweils zu „Ehemaliges Mitglied“. Bist du Admin, wird auch dein Konto mit E-Mail-Adresse gelöscht. Zum Schluss wird alles gelöscht, was Abgehakt auf diesem Gerät gespeichert hat.</p>
         <p class="hint">Bist du auf einem anderen Gerät noch in weiteren Klassen, lösche dort auch.</p>
         <p id="error-delete-all" class="error" role="alert" hidden></p>
-        <button id="button-delete-all" class="button button-danger" type="button">Alle meine Daten löschen</button>
+        <button id="button-delete-all" class="button button-small button-danger" type="button">Alle meine Daten löschen</button>
       </div>
 
 
