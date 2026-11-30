@@ -50,6 +50,12 @@
   Content-Type: application/manifest+json
   Cache-Control: no-cache
 
+# Android-App (Trusted Web Activity): verknüpft die App de.nilskaplan.abgehakt mit dieser Website,
+# damit sie ohne Adressleiste läuft und Einladungslinks direkt öffnet. Fingerabdrücke sind öffentlich.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: no-cache
+
 # Not-Werkzeug des Betreibers: nie in Suchmaschinen, nie cachen.
 /betrieb
   Cache-Control: no-store
