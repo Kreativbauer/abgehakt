@@ -277,6 +277,12 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   Klassen-Aufgaben der letzten 30 Tage zurück: „Einstellungen → Klasse → Zuletzt gelöscht“ (`view-deleted`,
   `GET /api/tasks/deleted`, `POST /api/tasks/:id/restore`). Vom Betreiber nach einer Meldung Ausgeblendetes
   (`reports.status` `op_hidden`/`op_warned`) bleibt weg.
+- **Grund beim Löschen** (Migration 0020, freiwillig, max. 300 Zeichen): Admins geben ihn beim Löschen eines
+  Klassen-Eintrags an (`window.prompt` in `deleteTask()`, `DELETE /api/tasks/:id` mit `{ reason }`) → `tasks.delete_reason`.
+  Sichtbar unter „Zuletzt gelöscht“ und für die Person, die den Eintrag angelegt hat: Hat jemand anderes gelöscht,
+  steht `delete_notice_pending = 1`; `GET /api/tasks` liefert `deletedNotices`, die App zeigt einmal „Ein Admin hat deinen
+  Eintrag gelöscht“ (ohne Namen), „Verstanden“ → `POST /api/tasks/deleted-notices/seen { ids }`. Wiederherstellen setzt beides zurück.
+  Im Datenexport enthalten.
 - Doppelte Einträge: Beim Eintragen prüft `findDuplicates()` (nur in der App) gleiche Art + gleiches Fach + gleichen
   Tag unter den sichtbaren Einträgen. Treffer → Hinweis „Gibt es schon?“, zweites Tippen auf „Trotzdem speichern“ speichert.
 - Wiederkehrende Einträge: Formular „Wiederholen“ (jede Woche / alle 2 Wochen / jede Stunde laut Stundenplan) + „Bis“ →
@@ -317,6 +323,9 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   „Eintragen“ heißt dann „Für <Tag> eintragen“ und öffnet das Formular mit diesem Datum und Art Schulaufgabe
   (`openTaskForm(null, { dueDate, kind })`).
   Er zeigt alle geladenen Termine (ab 60 Tagen zurück), auch jeden Eintrag einer Reihe.
+  **Gleiche Termine nur einmal** (`onlyNextEventOfKind()`, Wunsch aus der Klasse): In der Liste steht von Terminen mit gleicher
+  Art + gleichem Fach (sonstige: gleichem Namen; privat und Klasse getrennt) nur der nächste, mit „danach wieder am …“;
+  der spätere erscheint, sobald der erste vorbei ist. Der Kalender und ein angetippter Tag zeigen alle.
   Unter „Alles“ nur Termine der nächsten 7 Tage (`EVENTS_AHEAD_DAYS`), spätere als Knopf „+ n weitere Termine
   später“ (wechselt zum Filter „Termine“, dort stehen alle).
 - Links: `findLinks()` sucht http(s)-Adressen in Text und Details (max. 5). Klickbar nur im aufgeklappten

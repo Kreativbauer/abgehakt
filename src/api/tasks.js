@@ -201,10 +201,21 @@ export async function listTasks(request, env) {
     openReports = r.n;
   }
 
+  // Eigene Klassen-Einträge, die jemand anderes gelöscht hat (Hinweis einmal beim Öffnen, siehe seenDeletedNotices).
+  const { results: deletedRows } = await env.DB.prepare(
+    `SELECT id, subject, kind, other_event, title, due_date, delete_reason FROM tasks
+      WHERE class_id = ? AND created_by = ? AND delete_notice_pending = 1 AND deleted_at IS NOT NULL
+        AND owner_member_id IS NULL
+      ORDER BY deleted_at DESC LIMIT 20`
+  ).bind(classInfo.id, member.id).all();
+
   return json({
     member,
     class: classInfo,
     openReports,
+    deletedNotices: deletedRows.map((r) => ({
+      id: r.id, subject: r.subject, kind: kindOf(r), title: r.title, dueDate: r.due_date, reason: r.delete_reason || "",
+    })),
     ...(await subjectInfo(env, member, classInfo.id)),
     canPostForClass: CAN_POST_FOR_CLASS.has(member.role),
     tasks: results.map((r) => ({ ...toTask(r, member), doneBy: doneBy.get(r.id) || [] })),
@@ -351,6 +362,27 @@ export async function updateTask(request, env, { id }) {
   return json({ task: toTask(updated, member) });
 }
 
+const MAX_REASON = 300;
+function cleanReason(value) {
+  const text = typeof value === "string" ? value.normalize("NFC").replace(/\s+/g, " ").trim() : "";
+  if ([...text].length > MAX_REASON) throw new ApiError(400, `Bitte beim Grund höchstens ${MAX_REASON} Zeichen.`);
+  return text;
+}
+
+/** Hinweise „Dein Eintrag wurde gelöscht“ als gesehen markieren (nur eigene). */
+export async function seenDeletedNotices(request, env) {
+  const { member, classInfo } = await requireMember(request, env);
+  const ids = (await readJson(request)).ids;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 50 || !ids.every((x) => typeof x === "string" && x.length <= 64)) {
+    throw new ApiError(400, "Ungültige Anfrage.");
+  }
+  await env.DB.prepare(
+    `UPDATE tasks SET delete_notice_pending = 0
+      WHERE class_id = ? AND created_by = ? AND id IN (${ids.map(() => "?").join(", ")})`
+  ).bind(classInfo.id, member.id, ...ids).run();
+  return json({ ok: true });
+}
+
 export async function deleteTask(request, env, { id }) {
   const { member, classInfo } = await requireMember(request, env);
   const row = await loadVisibleTask(env, member, classInfo.id, id);
@@ -360,20 +392,25 @@ export async function deleteTask(request, env, { id }) {
       : "Du darfst diese Aufgabe nicht löschen.");
   }
   const now = Date.now();
+  // Freiwilliger Grund (Klassen-Einträge). Hat jemand anderes den Eintrag angelegt, bekommt diese Person beim nächsten
+  // Öffnen einmal einen Hinweis (deletedNotices in GET /api/tasks) – mit Grund, ohne Namen der löschenden Person.
+  const body = (request.headers.get("Content-Type") || "").includes("json") ? await readJson(request).catch(() => ({})) : {};
+  const reason = row.owner_member_id ? "" : cleanReason(body.reason);
+  const notify = !row.owner_member_id && row.created_by && row.created_by !== member.id ? 1 : 0;
   const following = new URL(request.url).searchParams.get("following") === "1" && row.series_id;
   if (following) {
     // Diesen und alle späteren Einträge derselben Reihe (gleiche Person hat sie zusammen angelegt).
     const res = await env.DB.prepare(
-      `UPDATE tasks SET deleted_at = ?1, deleted_by = ?2
+      `UPDATE tasks SET deleted_at = ?1, deleted_by = ?2, delete_reason = ?8, delete_notice_pending = ?9
         WHERE series_id = ?3 AND class_id = ?4 AND due_date >= ?5 AND deleted_at IS NULL
           AND created_by = ?6 AND COALESCE(owner_member_id, '') = COALESCE(?7, '')`
-    ).bind(now, member.id, row.series_id, classInfo.id, row.due_date, row.created_by, row.owner_member_id).run();
+    ).bind(now, member.id, row.series_id, classInfo.id, row.due_date, row.created_by, row.owner_member_id, reason, notify).run();
     await touchClass(env, classInfo.id, now);
     return json({ ok: true, deleted: res.meta.changes });
   }
   await env.DB.prepare(
-    "UPDATE tasks SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL"
-  ).bind(now, member.id, id).run();
+    "UPDATE tasks SET deleted_at = ?, deleted_by = ?, delete_reason = ?, delete_notice_pending = ? WHERE id = ? AND deleted_at IS NULL"
+  ).bind(now, member.id, reason, notify, id).run();
   await touchClass(env, classInfo.id, now);
   return json({ ok: true, deleted: 1 });
 }
@@ -408,7 +445,8 @@ const RESTORABLE = `t.class_id = ?1 AND t.owner_member_id IS NULL AND t.deleted_
 export async function listDeletedTasks(request, env) {
   const { classInfo } = await requireAdmin(request, env);
   const { results } = await env.DB.prepare(
-    `SELECT t.id, t.subject, t.kind, t.other_event, t.title, t.details, t.due_date, t.deleted_at, db.name AS deleted_by_name
+    `SELECT t.id, t.subject, t.kind, t.other_event, t.title, t.details, t.due_date, t.deleted_at, t.delete_reason,
+            db.name AS deleted_by_name
        FROM tasks t LEFT JOIN members db ON db.id = t.deleted_by
       WHERE ${RESTORABLE}
       ORDER BY t.deleted_at DESC LIMIT 100`
@@ -417,7 +455,7 @@ export async function listDeletedTasks(request, env) {
     days: RESTORE_DAYS,
     tasks: results.map((r) => ({
       id: r.id, subject: r.subject, kind: kindOf(r), title: r.title, details: r.details,
-      dueDate: r.due_date, deletedAt: r.deleted_at, deletedBy: r.deleted_by_name || "",
+      dueDate: r.due_date, deletedAt: r.deleted_at, deletedBy: r.deleted_by_name || "", reason: r.delete_reason || "",
     })),
   });
 }
@@ -426,7 +464,7 @@ export async function restoreTask(request, env, { id }) {
   const { classInfo } = await requireAdmin(request, env);
   const now = Date.now();
   const res = await env.DB.prepare(
-    `UPDATE tasks SET deleted_at = NULL, deleted_by = NULL
+    `UPDATE tasks SET deleted_at = NULL, deleted_by = NULL, delete_reason = '', delete_notice_pending = 0
       WHERE id = ?3 AND id IN (SELECT t.id FROM tasks t WHERE ${RESTORABLE})`
   ).bind(classInfo.id, now - RESTORE_DAYS * 24 * 60 * 60 * 1000, id).run();
   if (res.meta.changes !== 1) throw new ApiError(404, "Dieser Eintrag lässt sich nicht mehr wiederherstellen.");

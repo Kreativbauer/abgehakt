@@ -1049,8 +1049,8 @@ function renderDay() {
   const week = weekType(day);
   $("day-date").textContent = DATE_LONG.format(fromDateStr(day)) + (week ? ` · ${week.toUpperCase()}-Woche` : "");
 
-  const visible = onlyNextOfSeries(state.tasks.filter((x) => isTaskVisible(x) && x.dueDate >= day
-    && (day >= t || !x.createdAt || toDateStr(new Date(x.createdAt)) <= day)));
+  const visible = onlyNextEventOfKind(onlyNextOfSeries(state.tasks.filter((x) => isTaskVisible(x) && x.dueDate >= day
+    && (day >= t || !x.createdAt || toDateStr(new Date(x.createdAt)) <= day))));
 
   // Filter „Alles · Hausaufgaben · Termine“ – nur sichtbar, wenn es Termine gibt.
   const anyEvents = state.tasks.some((x) => isEvent(x) && isTaskVisible(x));
@@ -1217,6 +1217,30 @@ function onlyNextOfSeries(list) {
   return list.filter((x) => !x.seriesId || next.get(x.seriesId) === x);
 }
 
+/**
+ * Gleiche Termine nicht doppelt (Wunsch aus der Klasse): Von Terminen mit gleicher Art und gleichem Fach – bei sonstigen
+ * Terminen gleichem Namen – steht in der Liste nur der nächste. Der spätere erscheint, sobald der erste vorbei ist.
+ * Der Kalender zeigt weiter alle. `laterSameEvent` merkt sich das nächste Datum für den Hinweis am Termin.
+ */
+let laterSameEvent = new Map();
+
+function sameEventKey(x) {
+  const what = x.kind === "other" ? (x.title || "").trim().toLowerCase() : (x.subjectId || x.subject.toLowerCase());
+  return `${x.private ? "p" : "k"}|${x.kind}|${what}`;
+}
+
+function onlyNextEventOfKind(list) {
+  laterSameEvent = new Map();
+  const first = new Map();
+  for (const x of [...list].filter(isEvent).sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
+    const key = sameEventKey(x);
+    const cur = first.get(key);
+    if (!cur) first.set(key, x);
+    else if (!laterSameEvent.has(cur.id) && x.dueDate !== cur.dueDate) laterSameEvent.set(cur.id, x.dueDate);
+  }
+  return list.filter((x) => !isEvent(x) || first.get(sameEventKey(x)) === x);
+}
+
 function renderTask(task, showDate) {
   const done = !isEvent(task) && task.status === "done";
   const expanded = state.expanded.has(task.id);
@@ -1248,6 +1272,9 @@ function renderTask(task, showDate) {
   if (linkCount) meta.append(el("span", { class: "link-badge" }, svgIcon(ICON_LINK, 12, 2), document.createTextNode(linkCount === 1 ? "Link" : `${linkCount} Links`)));
   if (isLocalId(task.id)) meta.append(el("span", { class: "pending-badge", text: "wird gesendet …" }));
   if (task.seriesId) meta.append(el("span", { class: "series-badge", text: "↻ wiederkehrend" }));
+  if (laterSameEvent.has(task.id)) {
+    meta.append(el("span", { class: "series-badge", text: `danach wieder am ${DATE_SHORT.format(fromDateStr(laterSameEvent.get(task.id)))}` }));
+  }
 
   const body = el("button", {
     class: "task-main",
@@ -1502,7 +1529,14 @@ async function deleteTask(task, { following = false } = {}) {
   const question = following
     ? `„${taskLabel(task)}“ am ${DATE_SHORT.format(fromDateStr(task.dueDate))} und alle späteren dieser Reihe (${laterInSeries(task).length + 1} Einträge) ${task.private ? "" : "für die ganze Klasse "}löschen?`
     : `${what} löschen?\n\n„${taskLabel(task)}“`;
-  if (!window.confirm(question)) return;
+  // Admins können beim Löschen eines Klassen-Eintrags einen Grund angeben (freiwillig). Ihn sehen die Admins unter
+  // „Zuletzt gelöscht“ und – falls jemand anderes den Eintrag angelegt hat – diese Person einmal als Hinweis.
+  let reason = "";
+  if (!task.private && !isLocalId(task.id) && state.membership.role === "admin") {
+    const answer = window.prompt(`${question}\n\nGrund (freiwillig) – sehen die Admins und die Person, die es eingetragen hat:`, "");
+    if (answer === null) return;
+    reason = answer.trim().slice(0, 300);
+  } else if (!window.confirm(question)) return;
   if (isLocalId(task.id)) {
     // Noch nicht gesendet: einfach aus der Warteschlange nehmen.
     const classId = state.membership.classId;
@@ -1513,7 +1547,9 @@ async function deleteTask(task, { following = false } = {}) {
     return;
   }
   try {
-    await api(`/api/tasks/${task.id}${following ? "?following=1" : ""}`, { method: "DELETE", token: state.membership.token });
+    await api(`/api/tasks/${task.id}${following ? "?following=1" : ""}`, {
+      method: "DELETE", token: state.membership.token, ...(reason ? { body: { reason } } : {}),
+    });
     const gone = new Set([task.id, ...(following ? laterInSeries(task).map((t) => t.id) : [])]);
     state.tasks = state.tasks.filter((t) => !gone.has(t.id));
     state.expanded.delete(task.id);
@@ -2012,6 +2048,7 @@ async function openClass(classId, { keepNotice = false } = {}) {
     state.canPostForClass = res.canPostForClass;
     applySubjectInfo(res);
     saveCache();
+    renderDeletedNotices(res.deletedNotices || []);
     checkFeedbackReplies();
     renderSwitcher(list, m.classId);
     renderClassHeader();
@@ -2813,6 +2850,7 @@ function renderDeletedCard(t) {
       el("p", { class: "hint", text: `${isEvent(t) ? "am" : "bis"} ${DATE_SHORT.format(fromDateStr(t.dueDate))}` }),
     ),
     el("p", { class: "hint", text: `Gelöscht ${when}${t.deletedBy ? ` von ${t.deletedBy}` : ""}` }),
+    t.reason ? el("p", { class: "my-feedback-reply" }, el("strong", { text: "Grund: " }), document.createTextNode(t.reason)) : null,
     el("div", { class: "invite-actions" }, button),
   );
 }
@@ -3138,6 +3176,34 @@ async function resolveReport(r, action) {
   } catch (err) {
     if (handleAuthError(err)) return;
     showError("error-reports", err.message);
+  }
+}
+
+// ---------- Hinweis „Dein Eintrag wurde gelöscht“ ----------
+// Eigene Klassen-Einträge, die ein Admin gelöscht hat (mit freiwilligem Grund). „Verstanden“ meldet sie als gesehen.
+
+let deletedNoticeIds = [];
+
+function renderDeletedNotices(list) {
+  deletedNoticeIds = list.map((x) => x.id);
+  $("deleted-notice").hidden = list.length === 0;
+  if (!list.length) return;
+  $("deleted-notice-title").textContent = list.length === 1
+    ? "Ein Admin hat deinen Eintrag gelöscht" : `Ein Admin hat ${list.length} deiner Einträge gelöscht`;
+  $("deleted-notice-list").replaceChildren(...list.map((x) => el("li", {},
+    document.createTextNode(`${x.subject ? `${x.subject} · ` : ""}${taskLabel(x) || "Eintrag"} (${isEvent(x) ? "am" : "bis"} ${DATE_SHORT.format(fromDateStr(x.dueDate))})`),
+    x.reason ? el("span", { class: "deleted-notice-reason", text: `Grund: ${x.reason}` }) : null)));
+}
+
+async function confirmDeletedNotices() {
+  const ids = deletedNoticeIds;
+  $("deleted-notice").hidden = true;
+  if (!ids.length) return;
+  try {
+    await api("/api/tasks/deleted-notices/seen", { method: "POST", body: { ids }, token: state.membership.token });
+    deletedNoticeIds = [];
+  } catch {
+    // offline – der Hinweis kommt beim nächsten Öffnen noch einmal
   }
 }
 
@@ -4078,6 +4144,7 @@ async function init() {
   $("button-feedback-cancel").addEventListener("click", closeFeedback);
   $("button-feedback-reply-show").addEventListener("click", openFeedback);
   $("button-feedback-reply-ok").addEventListener("click", markFeedbackSeen);
+  $("button-deleted-notice-ok").addEventListener("click", confirmDeletedNotices);
   $("form-feedback").addEventListener("submit", onFeedbackSubmit);
   $("form-feedback").addEventListener("change", () => showError("error-feedback", ""));
   $("button-report-cancel").addEventListener("click", () => { reportingTask = null; show("view-class"); renderDay(); });
