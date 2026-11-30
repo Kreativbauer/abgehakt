@@ -228,7 +228,8 @@ export async function updateSettings(request, env) {
 
 export async function leaveClass(request, env) {
   const { member, classInfo } = await requireMember(request, env);
-  if (member.role === "admin" && (await adminCount(env, classInfo.id)) <= 1) {
+  // realRole: echte Rolle, auch wenn die Testversion gerade eine andere Ansicht zeigt (applyTestView)
+  if ((member.realRole || member.role) === "admin" && (await adminCount(env, classInfo.id)) <= 1) {
     throw new ApiError(409, "Du bist die einzige Person mit Admin-Rechten. Ernenne erst eine andere Person zum Admin, bevor du austrittst.");
   }
   // „Alle meine Daten löschen“: { deleteAccount: true } löscht danach auch das Admin-Konto (E-Mail, Anmeldungen,

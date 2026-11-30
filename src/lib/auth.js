@@ -1,6 +1,7 @@
 // Anmeldung über den Geräte-Schlüssel (Authorization: Bearer <schlüssel>).
 import { ApiError } from "./http.js";
 import { sha256Hex } from "./crypto.js";
+import { gateActive } from "./testgate.js";
 
 function parseIdList(text) {
   try {
@@ -34,6 +35,18 @@ const SEEN_INTERVAL_MS = 60 * 60 * 1000;
  * Liefert { member, classInfo, tokenHash } oder wirft 401.
  * Entfernte Personen und abgemeldete Geräte verlieren sofort den Zugang.
  */
+// Nur Testversion: Ansicht als andere Rolle (Kopfzeile X-Test-View, Auswahl im Test-Balken der App). Nur herabstufen,
+// nie hochstufen – der Server prüft danach alle Rechte wie bei einer echten Person mit dieser Rolle.
+const ROLE_RANK = { member: 0, editor: 1, admin: 2 };
+function applyTestView(request, env, member) {
+  if (!gateActive(env, new URL(request.url))) return;
+  const view = request.headers.get("X-Test-View");
+  if (!(view in ROLE_RANK) || ROLE_RANK[view] >= ROLE_RANK[member.role]) return;
+  member.realRole = member.role; // für Schutzprüfungen (z. B. letzter Admin), siehe leaveClass()
+  member.role = view;
+  member.editorSubjects = [];
+}
+
 export async function requireMember(request, env) {
   const header = request.headers.get("Authorization") || "";
   const match = header.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/);
@@ -68,9 +81,11 @@ export async function requireMember(request, env) {
     ]);
   }
 
+  const member = { id: row.member_id, name: row.member_name, role: row.role, editorSubjects: parseIdList(row.editor_subject_ids) };
+  applyTestView(request, env, member);
   return {
     tokenHash,
-    member: { id: row.member_id, name: row.member_name, role: row.role, editorSubjects: parseIdList(row.editor_subject_ids) },
+    member,
     classInfo: { id: row.class_id, name: row.class_name },
   };
 }

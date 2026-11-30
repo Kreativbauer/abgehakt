@@ -106,7 +106,11 @@ function toTask(row, member) {
     details: row.details,
     dueDate: row.due_date,
     private: Boolean(row.owner_member_id),
-    updatedByName: row.updated_by_name || "",
+    // Wer eingetragen bzw. zuletzt geändert hat, sehen nur Admins (Wunsch aus der Klasse) – bei eigenen privaten
+    // Aufgaben ist es ohnehin die Person selbst.
+    ...(member.role === "admin" && !row.owner_member_id
+      ? { createdByName: row.created_by_name || "", updatedByName: row.updated_by_name || "" }
+      : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     status: row.status || "open",
@@ -116,13 +120,14 @@ function toTask(row, member) {
 }
 
 const SELECT_TASK = `
-  SELECT t.*, ub.name AS updated_by_name, s.status, s.note,
+  SELECT t.*, ub.name AS updated_by_name, cb.name AS created_by_name, s.status, s.note,
          COALESCE(sj.id, sn.id) AS subj_id,
          COALESCE(sj.name, t.subject) AS subj_name,
          -- Aus der Liste entfernte Fächer zählen nicht mehr als Wahlfach (sonst wären die Aufgaben unsichtbar)
          COALESCE(CASE WHEN sj.archived_at IS NULL THEN sj.elective ELSE 0 END, sn.elective, 0) AS subj_elective
     FROM tasks t
     LEFT JOIN members ub ON ub.id = t.updated_by
+    LEFT JOIN members cb ON cb.id = t.created_by
     LEFT JOIN task_states s ON s.task_id = t.id AND s.member_id = ?1
     -- Fach aus der Liste; ältere Aufgaben (nur Fachname als Text) über den Namen zuordnen
     LEFT JOIN subjects sj ON sj.id = t.subject_id

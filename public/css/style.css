@@ -1081,6 +1081,52 @@ body.landing { padding: 0; }
 .segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .events-section .task-list { border-color: var(--accent-soft); }
 
+/* Kalender unter „Termine“ */
+.event-calendar {
+  margin: 0 0 16px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+.cal-title { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.cal-head .icon-button:disabled { opacity: 0.35; cursor: default; }
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-weekdays span { padding: 4px 0; color: var(--text-muted); font-size: 0.6875rem; font-weight: 600; text-align: center; }
+.cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  min-height: 44px;
+  padding: 6px 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+.cal-cell.is-weekend, .cal-cell.is-past { color: var(--text-muted); }
+.cal-cell.is-today .cal-num { color: var(--danger); font-weight: 700; }
+.cal-cell.has-events { background: var(--accent-soft); cursor: pointer; }
+.cal-cell.has-events:hover { border-color: var(--accent); }
+.cal-cell.is-selected { border-color: var(--accent); }
+.cal-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cal-dots { display: flex; gap: 3px; }
+.cal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.cal-dot-blue   { background: var(--subject-blue); }
+.cal-dot-red    { background: var(--subject-red); }
+.cal-dot-orange { background: var(--subject-orange); }
+.cal-dot-pink   { background: var(--subject-pink); }
+.cal-dot-green  { background: var(--subject-green); }
+.cal-dot-purple { background: var(--subject-purple); }
+.cal-dot-brown  { background: var(--subject-brown); }
+.cal-dot-yellow { background: var(--subject-yellow); }
+.cal-dot-gray   { background: var(--subject-gray); }
+
 /* Termine: Kalender-Symbol statt Haken (gleiche Breite wie .check) */
 .event-icon {
   display: grid;
@@ -1131,6 +1177,12 @@ body.landing { padding: 0; }
   margin: 0 -16px; padding: 6px 16px;
   background: var(--subject-orange-bg); color: var(--subject-orange);
   font-size: 0.8125rem; font-weight: 600; text-align: center;
+}
+.test-banner:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.test-view { display: inline-flex; align-items: center; gap: 6px; }
+.test-view select {
+  min-height: 28px; padding: 0 6px; border: 1px solid var(--subject-orange); border-radius: 6px;
+  background: var(--surface); color: var(--text); font: inherit; font-weight: 500;
 }
 /* Design-Auswahl (Einstellungen): Farbfeld-Farbe kommt als --swatch vom Skript (THEMES in app.js). */
 .theme-swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }

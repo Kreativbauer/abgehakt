@@ -258,6 +258,8 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
 
 - `tasks.owner_member_id` leer = Klassen-Aufgabe, gesetzt = private Aufgabe. Private Aufgaben,
   Status und Notizen (`task_states`) liefert die API nur an die Person selbst – auch nie an Admins.
+- Wer eine Klassen-Aufgabe eingetragen bzw. zuletzt geändert hat (`createdByName`/`updatedByName` in `toTask()`), liefert der
+  Server **nur an Admins** (Wunsch aus der Klasse); die App zeigt es im aufgeklappten Eintrag.
 - Rechte werden **nur auf dem Server** geprüft (`rights()` in `src/api/tasks.js`); die API liefert
   `canEdit`/`canDelete` mit, die App blendet danach nur Knöpfe ein oder aus.
 - Löschen setzt `deleted_at` (Aufgabe verschwindet für alle, Daten bleiben erhalten). Admins holen gelöschte
@@ -298,6 +300,9 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   nur optionale Details („Themen / Details“); angezeigt wird die Art (`taskLabel()`). Filter im Heft
   „Alles · Hausaufgaben · Termine“ (pro Gerät, `abgehakt.kindFilter`), nur sichtbar, wenn es Termine gibt.
   Termine kann man nicht abhaken (Kalender-Symbol statt Haken).
+  Unter „Termine“ steht oben ein Monats-Kalender (`renderCalendar()`, `state.calMonth`/`state.calDay`): Tage mit Terminen
+  sind markiert (Punkte in Fachfarbe), Antippen zeigt nur die Termine dieses Tages („Alle Termine zeigen“ hebt es auf).
+  Er zeigt alle geladenen Termine (ab 60 Tagen zurück), auch jeden Eintrag einer Reihe.
   Unter „Alles“ nur Termine der nächsten 7 Tage (`EVENTS_AHEAD_DAYS`), spätere als Knopf „+ n weitere Termine
   später“ (wechselt zum Filter „Termine“, dort stehen alle).
 - Links: `findLinks()` sucht http(s)-Adressen in Text und Details (max. 5). Klickbar nur im aufgeklappten
@@ -447,7 +452,11 @@ Version, Adresse und Kontakt-E-Mail stehen **nur** in `config.json` – dort än
   `TEST_GATE=1` + Hostname `abgehakt-test.` aktivieren ihn. Ohne Cookie zeigt jede Seite ein Passwort-Formular
   (`POST /__test-login`, `LOGIN_LIMITER`), die API antwortet 403 `test_locked` (nicht 401 – sonst nähme die App die Klasse vom Gerät); frei sind nur Manifest, Symbole und CSS. Passwort =
   GitHub-Secret `TEST_PASSWORD`, `deploy-test` überträgt es als Worker-Secret (fehlt es → gesperrt). Cookie = HMAC des Passworts,
-  1 Jahr; neues Passwort meldet alle ab. Lokal testen: `npx wrangler dev --env test --var TEST_PASSWORD:…` und Header
+  1 Jahr; neues Passwort meldet alle ab.
+  **Ansicht wechseln** (nur Testversion): Im Test-Balken oben „Ansicht: Eigene Rolle / Eintragende*r / Mitglied“
+  (localStorage `abgehakt.testView`, lädt neu). `api()` schickt die Kopfzeile `X-Test-View`, `requireMember()` stuft die Rolle
+  dann herab (`applyTestView()` in `src/lib/auth.js`, nur mit `gateActive()`, nie hochstufen) – Server und App verhalten sich
+  wie bei einer echten Person mit dieser Rolle. Die echte Rolle in der Datenbank bleibt unverändert. Lokal testen: `npx wrangler dev --env test --var TEST_PASSWORD:…` und Header
   `Host: abgehakt-test.nilskaplan8.workers.dev`.
 
 ## Arbeitsweise
