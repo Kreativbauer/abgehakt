@@ -234,6 +234,7 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   Anmeldung über `POST /api/feedback/status { tickets }` (max. 30, Rate-Limit `feedback-status`, unbekannte → `gone`),
   höchstens alle 30 Minuten (`checkFeedbackReplies()`, nach dem Laden des Hefts) und beim Öffnen von „Idee oder Fehler?“.
   Neue Antwort → Hinweis im Heft („Antwort auf deine Nachricht“); dort und unter „Deine Nachrichten“ Status + Antwort.
+  Abgeschlossene Nachrichten (`closed`) lassen sich dort ausblenden (`hideMyFeedback()`, nur vom Gerät entfernt).
   Bewusst **keine** Push-Benachrichtigung: dafür müsste die Kennung mit einem Abo (= Person) verknüpft werden.
 
 ## Alters-Bestätigung
