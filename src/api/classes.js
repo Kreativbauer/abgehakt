@@ -5,6 +5,7 @@
 //   POST /api/invites/:code/revoke                                  (Admin der Klasse)
 //   PATCH /api/class                     { name }                   Klasse umbenennen (Admin)
 //   POST /api/class/delete               { confirmName }            Klasse endgültig löschen (Admin)
+import { forgetCookie, withCookies } from "../lib/remember.js";
 import { ApiError, json, readJson } from "../lib/http.js";
 import { newId, newJoinCode, normalizeCode } from "../lib/crypto.js";
 import { requireAccount, requireAdmin } from "../lib/auth.js";
@@ -142,5 +143,5 @@ export async function deleteClass(request, env) {
     throw new ApiError(400, "Zur Bestätigung bitte den Namen der Klasse genau eintippen.");
   }
   await purgeClass(env, classInfo.id);
-  return json({ ok: true });
+  return withCookies(json({ ok: true }), [forgetCookie(classInfo.id)]);
 }

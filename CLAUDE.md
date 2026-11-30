@@ -109,6 +109,15 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   zusätzlich `LOGIN_LIMITER` (5/Minute/IP), ebenso das Passwort der Testversion.
 - Beitreten mit Einladungscode: höchstens `MAX_MEMBERS` (200) Personen pro Klasse (`src/api/join.js`).
 - Entfernen = `removed_at` setzen; das Gerät verliert sofort den Zugang.
+- **Ersatz-Anmeldung per Cookie** (`src/lib/remember.js`): Safari löscht den Speicher einer Webseite nach 7 Tagen ohne
+  Besuch. Deshalb legt der Server den Geräte-Schlüssel jeder Klasse zusätzlich in ein Cookie `abgehakt_d_<classId>`
+  (HttpOnly, Secure, SameSite=Strict, nur Pfad `/api/me/restore`, 400 Tage) – gesetzt beim Beitreten, bei der
+  Admin-Anmeldung und einmal pro Klasse über `POST /api/me/remember` (`rememberDevice()`, Merker
+  `abgehakt.remembered.<classId>`). Ohne Klasse auf dem Gerät holt die App die Anmeldungen still über
+  `POST /api/me/restore` zurück (nur gültige; Cookies verlassener/gelöschter Klassen werden entfernt). Austreten und
+  Klasse löschen entfernen das Cookie. In den Hinweisen zum Datenschutz (Abschnitt 3) beschrieben.
+- **Einladungslink, obwohl schon in der Klasse** (z. B. immer wieder aus der WhatsApp-Gruppe geöffnet):
+  `/api/code/check` liefert `classId`; `openIfAlreadyMember()` öffnet dann direkt das Heft statt neu beizutreten.
 
 ## Admin-Anmeldung (Technik)
 
@@ -330,7 +339,14 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   sonst Netz. `/api/*` geht nie über den Cache. **Keine Kopien nebenbei** (`res.clone()` + `cache.put`):
   beim Versionswechsel kann das in Safari die Antwort abbrechen → CSS kommt nur halb an.
 - Sicherheitsnetz: `style.css` endet mit `:root { --css-complete: 1; }` (prüft `npm run check`). Fehlt die
-  Variable beim Start, lädt die App einmal neu (`healMissingStyles()`, max. ein Versuch pro Sitzung).
+  Variable beim Start, wartet die App bis zu 2 s (Safari meldet die Styles nach einem Link manchmal verspätet) und lädt erst
+  dann einmal neu (`healMissingStyles()`, max. ein Versuch pro Sitzung); passiert das Neuladen nicht, startet sie nach 3 s
+  trotzdem – nie dauerhaft „Lädt …“.
+- **Start-Wächter** (`public/js/boot.js`, synchron vor `app.js`, geht nie über den Service Worker): Startet die App nicht
+  innerhalb von 8 s (`window.abgehaktStarted` setzt `init()`), lädt er einmal pro Sitzung neu (`abgehakt.bootRetry`).
+  Hintergrund: Nach längerer Pause gibt es oft eine neue Version; Safari bricht Anfragen am alten, gerade abgelösten
+  Service Worker manchmal ab. Deshalb lässt `sw.js` auch Dateien einer **anderen** Version (`?v=` ≠ `VERSION`) direkt
+  vom Browser laden, statt sie selbst zu beantworten.
 - Aufgaben liegen pro Klasse in localStorage (`abgehakt.cache.<classId>`) und erscheinen sofort.
 - Offline-Änderungen landen in `abgehakt.queue.<classId>` (neue Aufgaben mit `local-…`-ID, Status,
   Notizen) und werden beim Öffnen, bei „online“ und beim Zurückkehren in die App nachgeschickt.

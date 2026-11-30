@@ -5,7 +5,7 @@
 import pkg from "../package.json";
 import { ApiError, errorResponse, json, rateLimit } from "./lib/http.js";
 import { checkCode, join } from "./api/join.js";
-import { exportMyData, me } from "./api/me.js";
+import { exportMyData, me, remember, restore } from "./api/me.js";
 import { deleteAccount, linkMember, startLogin, verifyLogin } from "./api/account.js";
 import { createClass, createInvite, deleteClass, listInvites, renameClass, revokeInvite } from "./api/classes.js";
 import { operatorDeleteClass, operatorListReports, operatorRemoveMember, operatorResolveReport } from "./api/operator.js";
@@ -43,6 +43,8 @@ const ROUTES = [
   ["POST", "/api/join", join, "join"],
   ["GET", "/api/me", me],
   ["GET", "/api/me/export", exportMyData],
+  ["POST", "/api/me/remember", remember],
+  ["POST", "/api/me/restore", restore],
   ["GET", "/api/tasks", listTasks],
   ["GET", "/api/tasks/deleted", listDeletedTasks],
   ["POST", "/api/tasks/:id/restore", restoreTask],

@@ -8,6 +8,7 @@ import { newDeviceToken, newId, newLoginCode, sha256Hex } from "../lib/crypto.js
 import { requireAccount } from "../lib/auth.js";
 import { newDeviceFor } from "../lib/devices.js";
 import { deleteUnusedAccountStmts } from "../lib/purge.js";
+import { rememberCookie, withCookies } from "../lib/remember.js";
 import { sendLoginCode } from "../lib/email.js";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -186,7 +187,7 @@ export async function verifyLogin(request, env) {
   }
   await env.DB.batch(stmts);
 
-  return json({ token, email: account.email, memberships });
+  return withCookies(json({ token, email: account.email, memberships }), memberships.map((m) => rememberCookie(m.classId, m.token)));
 }
 
 export async function linkMember(request, env) {
