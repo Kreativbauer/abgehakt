@@ -37,6 +37,13 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // Daten (API) nie aus dem Cache – darum kümmert sich die App selbst.
   if (url.pathname.startsWith("/api/")) return;
+  // Start-Wächter immer direkt vom Browser laden (nie über diesen Service Worker), siehe public/js/boot.js.
+  if (url.pathname === "/js/boot.js") return;
+  // Dateien einer ANDEREN Version (die Seite ist schon neuer als dieser Service Worker): nicht anfassen, der Browser
+  // lädt sie selbst. Sonst hängen sie an diesem Service Worker, der gerade vom neuen abgelöst wird – Safari bricht
+  // solche Anfragen manchmal ab, und die App bliebe auf „Lädt …“.
+  const v = url.searchParams.get("v");
+  if (v && v !== VERSION) return;
 
   // Wichtig: Antworten werden hier NICHT nebenbei in den Cache kopiert (kein res.clone() + put).
   // Beim Versionswechsel löscht der neue Service Worker den alten Cache; ein gleichzeitig laufendes

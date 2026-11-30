@@ -342,6 +342,11 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   Variable beim Start, wartet die App bis zu 2 s (Safari meldet die Styles nach einem Link manchmal verspätet) und lädt erst
   dann einmal neu (`healMissingStyles()`, max. ein Versuch pro Sitzung); passiert das Neuladen nicht, startet sie nach 3 s
   trotzdem – nie dauerhaft „Lädt …“.
+- **Start-Wächter** (`public/js/boot.js`, synchron vor `app.js`, geht nie über den Service Worker): Startet die App nicht
+  innerhalb von 8 s (`window.abgehaktStarted` setzt `init()`), lädt er einmal pro Sitzung neu (`abgehakt.bootRetry`).
+  Hintergrund: Nach längerer Pause gibt es oft eine neue Version; Safari bricht Anfragen am alten, gerade abgelösten
+  Service Worker manchmal ab. Deshalb lässt `sw.js` auch Dateien einer **anderen** Version (`?v=` ≠ `VERSION`) direkt
+  vom Browser laden, statt sie selbst zu beantworten.
 - Aufgaben liegen pro Klasse in localStorage (`abgehakt.cache.<classId>`) und erscheinen sofort.
 - Offline-Änderungen landen in `abgehakt.queue.<classId>` (neue Aufgaben mit `local-…`-ID, Status,
   Notizen) und werden beim Öffnen, bei „online“ und beim Zurückkehren in die App nachgeschickt.

@@ -3726,6 +3726,8 @@ async function healMissingStyles() {
 }
 
 async function init() {
+  window.abgehaktStarted = true; // Start-Wächter (boot.js) Bescheid geben
+  try { sessionStorage.removeItem("abgehakt.bootRetry"); } catch { /* egal */ }
   // Wer Abgehakt zum ersten Mal öffnet, bekommt keine „Neu in …“-Hinweise – für ihn ist alles neu.
   if (!loadMemberships().length && !readJsonStorage(SEEN_VERSION_KEY, null)) markChangelogSeen();
   await healMissingStyles();
