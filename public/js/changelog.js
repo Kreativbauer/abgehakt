@@ -7,6 +7,13 @@
 
 const CHANGELOG = [
   {
+    version: "0.41.0",
+    items: [
+      "Gleiche Termine im selben Fach stehen nur noch einmal im Heft – der nächste erscheint, wenn der erste vorbei ist.",
+      "Admins können beim Löschen einen Grund angeben. Wer den Eintrag geschrieben hat, sieht dann einmal einen Hinweis mit dem Grund.",
+    ],
+  },
+  {
     version: "0.40.0",
     items: [
       "Auf „Idee oder Fehler?“ kann der Entwickler jetzt antworten – trotzdem bleibt deine Nachricht anonym. Antworten und den Stand deiner Nachrichten findest du unter „Idee oder Fehler?“.",

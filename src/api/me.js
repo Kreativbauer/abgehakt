@@ -72,7 +72,7 @@ export async function exportMyData(request, env) {
                  WHERE s.member_id = ? ORDER BY t.due_date`).bind(id).all(),
     db.prepare(`SELECT kind, other_event, title, details, subject, due_date, created_at, updated_at, deleted_at
                   FROM tasks WHERE owner_member_id = ? ORDER BY due_date`).bind(id).all(),
-    db.prepare(`SELECT kind, other_event, title, details, subject, due_date, created_at, deleted_at
+    db.prepare(`SELECT kind, other_event, title, details, subject, due_date, created_at, deleted_at, delete_reason
                   FROM tasks WHERE created_by = ? AND owner_member_id IS NULL ORDER BY due_date`).bind(id).all(),
     db.prepare(`SELECT reason, comment, snapshot_title, snapshot_subject, created_at, status
                   FROM reports WHERE reporter_member_id = ? ORDER BY created_at`).bind(id).all(),
@@ -82,7 +82,7 @@ export async function exportMyData(request, env) {
     db.prepare(`SELECT kind, other_event, title, subject, due_date, updated_at
                   FROM tasks WHERE updated_by = ?1 AND created_by != ?1 AND owner_member_id IS NULL ORDER BY due_date`).bind(id).all(),
     // Klassen-Einträge, die du gelöscht hast
-    db.prepare(`SELECT kind, other_event, title, subject, due_date, deleted_at
+    db.prepare(`SELECT kind, other_event, title, subject, due_date, deleted_at, delete_reason
                   FROM tasks WHERE deleted_by = ?1 AND owner_member_id IS NULL ORDER BY deleted_at`).bind(id).all(),
     // Codes, die du erzeugt hast (Einladungen, persönliche Codes)
     db.prepare(`SELECT kind, created_at, expires_at, use_count, revoked_at, member_id = ?1 AS self
@@ -139,12 +139,14 @@ export async function exportMyData(request, env) {
     })),
     vonDirEingetrageneKlassenEintraege: created.results.map((t) => ({
       eintrag: label(t), fach: t.subject, details: t.details, faellig: t.due_date, erstelltAm: when(t.created_at), geloeschtAm: when(t.deleted_at),
+      ...(t.delete_reason ? { grundFuersLoeschen: t.delete_reason } : {}),
     })),
     vonDirBearbeiteteKlassenEintraege: edited.results.map((t) => ({
       eintrag: label(t), fach: t.subject, faellig: t.due_date, geaendertAm: when(t.updated_at),
     })),
     vonDirGeloeschteKlassenEintraege: deleted.results.map((t) => ({
       eintrag: label(t), fach: t.subject, faellig: t.due_date, geloeschtAm: when(t.deleted_at),
+      ...(t.delete_reason ? { grund: t.delete_reason } : {}),
     })),
     vonDirErzeugteCodes: madeCodes.results.map((c) => ({
       art: c.kind === "invite" ? "Einladung für die Klasse" : c.self ? "Persönlicher Code für dich" : "Persönlicher Code für eine andere Person",

@@ -17,7 +17,7 @@ import { runDailyCleanup } from "./jobs/cleanup.js";
 import { runNotifications } from "./jobs/notify.js";
 import { deleteSubscription, pushKey, saveSubscription, subscriptionStatus, testPush } from "./api/push.js";
 import { addMember, createOwnCode, createPersonalCode, leaveClass, listMembers, removeMember, renameSelf, updateMember, updateSettings } from "./api/members.js";
-import { createTask, deleteTask, listDeletedTasks, listTasks, restoreTask, setTaskState, updateTask } from "./api/tasks.js";
+import { createTask, deleteTask, listDeletedTasks, seenDeletedNotices, listTasks, restoreTask, setTaskState, updateTask } from "./api/tasks.js";
 import { operatorPushDelete, operatorPushSave, operatorPushStatus, operatorPushTest } from "./api/operator-push.js";
 
 const VERSION = config.version;
@@ -47,6 +47,7 @@ const ROUTES = [
   ["POST", "/api/me/restore", restore],
   ["GET", "/api/tasks", listTasks],
   ["GET", "/api/tasks/deleted", listDeletedTasks],
+  ["POST", "/api/tasks/deleted-notices/seen", seenDeletedNotices],
   ["POST", "/api/tasks/:id/restore", restoreTask],
   ["POST", "/api/tasks", createTask],
   ["PATCH", "/api/tasks/:id", updateTask],

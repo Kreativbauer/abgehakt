@@ -816,6 +816,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .my-feedback-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-muted); font-size: 0.875rem;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .my-feedback-reply { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.deleted-notice-reason { display: block; color: var(--text-muted); font-size: 0.875rem; }
 .my-feedback-hide { display: block; margin: 8px 0 0 auto; font-size: 0.8125rem; }
 .feedback-preview { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
