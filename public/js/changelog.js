@@ -7,6 +7,13 @@
 
 const CHANGELOG = [
   {
+    version: "0.39.0",
+    items: [
+      "Unter „Termine“ gibt es jetzt einen Kalender: Du siehst auf einen Blick, wann Schulaufgaben, Tests und andere Termine anstehen. Tippe auf einen Tag, um seine Termine zu sehen.",
+      "Wer einen Eintrag geschrieben oder geändert hat, sehen jetzt nur noch Admins.",
+    ],
+  },
+  {
     version: "0.38.0",
     items: [
       "Du öffnest Abgehakt über den Link aus der Klassengruppe? Dann landest du jetzt direkt in deinem Heft, statt noch einmal beitreten zu müssen.",

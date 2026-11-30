@@ -258,6 +258,8 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
 
 - `tasks.owner_member_id` leer = Klassen-Aufgabe, gesetzt = private Aufgabe. Private Aufgaben,
   Status und Notizen (`task_states`) liefert die API nur an die Person selbst – auch nie an Admins.
+- Wer eine Klassen-Aufgabe eingetragen bzw. zuletzt geändert hat (`createdByName`/`updatedByName` in `toTask()`), liefert der
+  Server **nur an Admins** (Wunsch aus der Klasse); die App zeigt es im aufgeklappten Eintrag.
 - Rechte werden **nur auf dem Server** geprüft (`rights()` in `src/api/tasks.js`); die API liefert
   `canEdit`/`canDelete` mit, die App blendet danach nur Knöpfe ein oder aus.
 - Löschen setzt `deleted_at` (Aufgabe verschwindet für alle, Daten bleiben erhalten). Admins holen gelöschte
@@ -298,6 +300,9 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   nur optionale Details („Themen / Details“); angezeigt wird die Art (`taskLabel()`). Filter im Heft
   „Alles · Hausaufgaben · Termine“ (pro Gerät, `abgehakt.kindFilter`), nur sichtbar, wenn es Termine gibt.
   Termine kann man nicht abhaken (Kalender-Symbol statt Haken).
+  Unter „Termine“ steht oben ein Monats-Kalender (`renderCalendar()`, `state.calMonth`/`state.calDay`): Tage mit Terminen
+  sind markiert (Punkte in Fachfarbe), Antippen zeigt nur die Termine dieses Tages („Alle Termine zeigen“ hebt es auf).
+  Er zeigt alle geladenen Termine (ab 60 Tagen zurück), auch jeden Eintrag einer Reihe.
   Unter „Alles“ nur Termine der nächsten 7 Tage (`EVENTS_AHEAD_DAYS`), spätere als Knopf „+ n weitere Termine
   später“ (wechselt zum Filter „Termine“, dort stehen alle).
 - Links: `findLinks()` sucht http(s)-Adressen in Text und Details (max. 5). Klickbar nur im aufgeklappten

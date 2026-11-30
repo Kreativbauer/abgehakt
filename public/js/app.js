@@ -489,6 +489,8 @@ const state = {
   day: defaultDay(),
   homeDay: null,         // Start-Tag beim letzten Öffnen (heute bzw. Montag) – für den Tageswechsel über Nacht
   expanded: new Set(),   // aufgeklappte Aufgaben (IDs)
+  calMonth: null,        // Kalender unter „Termine“: angezeigter Monat (YYYY-MM-01), null = Monat des angezeigten Tags
+  calDay: null,          // im Kalender gewählter Tag (nur dessen Termine), null = alle
   editingId: null,       // null = neue Aufgabe
   offline: false,
 };
@@ -1033,17 +1035,25 @@ function renderDay() {
   // Termine stehen gesammelt oben, Hausaufgaben nach Abgabetag gruppiert darunter.
   const events = filter === "homework" ? [] : visible.filter(isEvent).sort((a, b) => a.dueDate.localeCompare(b.dueDate)
     || a.subject.localeCompare(b.subject, "de"));
+  // Unter „Termine“ steht oben ein Monats-Kalender; ein Tag darin zeigt nur die Termine dieses Tages.
+  $("event-calendar").hidden = filter !== "events";
+  if (filter === "events") renderCalendar();
+  else { state.calMonth = null; state.calDay = null; }
+  const calDay = filter === "events" ? state.calDay : null;
   // Unter „Alles“ nur die Termine der nächsten Tage – der Rest steht unter „Termine“.
-  const soon = filter === "events" ? events : events.filter((x) => x.dueDate <= addDays(day, EVENTS_AHEAD_DAYS));
-  const later = events.length - soon.length;
-  $("events-title").textContent = filter === "events" ? "Termine" : `Termine · nächste ${EVENTS_AHEAD_DAYS} Tage`;
+  const soon = calDay ? calendarEvents().filter((x) => x.dueDate === calDay)
+    : filter === "events" ? events : events.filter((x) => x.dueDate <= addDays(day, EVENTS_AHEAD_DAYS));
+  const later = calDay ? 0 : events.length - soon.length;
+  $("events-title").textContent = calDay ? `Termine am ${DATE_FULL.format(fromDateStr(calDay))}`
+    : filter === "events" ? "Termine" : `Termine · nächste ${EVENTS_AHEAD_DAYS} Tage`;
   $("events-list").replaceChildren(...soon.map((x) => renderTask(x, true)));
   $("events-list").hidden = soon.length === 0;
   $("button-more-events").hidden = later === 0;
   $("button-more-events").textContent = soon.length
     ? `+ ${later} ${later === 1 ? "weiterer Termin" : "weitere Termine"} später`
     : `${later} ${later === 1 ? "Termin" : "Termine"} in mehr als ${EVENTS_AHEAD_DAYS} Tagen – anzeigen`;
-  $("events-section").hidden = events.length === 0;
+  $("button-all-events").hidden = !calDay;
+  $("events-section").hidden = soon.length + later === 0;
   const homework = filter === "events" ? [] : visible.filter((x) => !isEvent(x));
 
   const groups = new Map();
@@ -1061,7 +1071,7 @@ function renderDay() {
   $("day-groups").replaceChildren(...sections);
   if (filter === "events") {
     $("empty-day").textContent = "Keine anstehenden Termine.";
-    $("empty-day").hidden = events.length > 0;
+    $("empty-day").hidden = soon.length + later > 0;
   } else {
     $("empty-day").textContent = day < t ? "An diesem Tag stand nichts an." : "Keine offenen Hausaufgaben.";
     $("empty-day").hidden = homework.length > 0 || (filter === "all" && events.length > 0 && day < t);
@@ -1072,6 +1082,70 @@ function renderDay() {
 
   updateSyncInfo();
   renderSubjectFilter();
+}
+
+// ---------- Kalender mit allen Terminen (Filter „Termine“) ----------
+
+const MONTH_TITLE = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" });
+
+/** Alle sichtbaren Termine – im Kalender auch jeder Eintrag einer Reihe und vergangene (so weit geladen). */
+function calendarEvents() {
+  return state.tasks.filter((x) => isEvent(x) && isTaskVisible(x))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.subject.localeCompare(b.subject, "de"));
+}
+
+/** Erster Tag des Monats (YYYY-MM-01), n Monate weiter. */
+function addMonths(month, n) {
+  const d = fromDateStr(month);
+  return toDateStr(new Date(d.getFullYear(), d.getMonth() + n, 1));
+}
+
+function renderCalendar() {
+  const month = state.calMonth || (state.calMonth = `${state.day.slice(0, 7)}-01`);
+  const first = fromDateStr(month);
+  $("cal-title").textContent = MONTH_TITLE.format(first);
+  // Die App lädt Einträge ab 60 Tagen zurück – davor wäre der Kalender immer leer.
+  $("cal-prev").disabled = month <= `${addDays(today(), -60).slice(0, 7)}-01`;
+
+  const byDay = new Map();
+  for (const x of calendarEvents()) {
+    if (!byDay.has(x.dueDate)) byDay.set(x.dueDate, []);
+    byDay.get(x.dueDate).push(x);
+  }
+  const t = today();
+  const cells = [];
+  for (let i = (first.getDay() + 6) % 7; i > 0; i--) cells.push(el("span", { class: "cal-cell is-blank" }));
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= days; n++) {
+    const date = `${month.slice(0, 8)}${String(n).padStart(2, "0")}`;
+    const list = byDay.get(date) || [];
+    const cls = ["cal-cell", isWeekend(date) && "is-weekend", date < t && "is-past", date === t && "is-today",
+      date === state.calDay && "is-selected"].filter(Boolean).join(" ");
+    const num = el("span", { class: "cal-num", text: String(n) });
+    if (!list.length) {
+      cells.push(el("span", { class: cls }, num));
+      continue;
+    }
+    const dots = el("span", { class: "cal-dots", "aria-hidden": "true" },
+      ...list.slice(0, 3).map((x) => el("span", { class: `cal-dot cal-dot-${x.subject ? subjectColor(x.subject) : "accent"}` })));
+    cells.push(el("button", {
+      class: `${cls} has-events`,
+      type: "button",
+      "aria-pressed": String(date === state.calDay),
+      "aria-label": `${DATE_FULL.format(fromDateStr(date))}: ${list.map((x) => (x.subject ? `${x.subject} ${taskLabel(x)}` : taskLabel(x))).join(", ")}`,
+      onclick: () => {
+        state.calDay = state.calDay === date ? null : date;
+        renderDay();
+      },
+    }, num, dots));
+  }
+  $("cal-grid").replaceChildren(...cells);
+}
+
+function changeCalendarMonth(n) {
+  state.calMonth = addMonths(state.calMonth || `${state.day.slice(0, 7)}-01`, n);
+  state.calDay = null;
+  renderDay();
 }
 
 /**
@@ -1187,8 +1261,13 @@ function renderTaskExtra(task) {
     : days > 0 ? `in ${days} Tagen` : `vor ${-days} ${days === -1 ? "Tag" : "Tagen"}`;
   const dueLine = el("p", { class: "hint", text: `${isEvent(task) ? "Termin" : "Abgabe"}: ${DATE_FULL.format(fromDateStr(task.dueDate))}${isHomeDay() ? ` (${when})` : ""}` });
 
-  const changed = task.updatedByName
-    ? el("p", { class: "hint", text: `Zuletzt geändert von ${task.updatedByName} · ${DATETIME.format(new Date(task.updatedAt))}` })
+  // Wer eingetragen bzw. geändert hat, liefert der Server nur Admins (createdByName/updatedByName).
+  const edited = task.updatedAt && task.createdAt && task.updatedAt - task.createdAt > 60 * 1000;
+  const changed = task.createdByName || task.updatedByName
+    ? el("p", { class: "hint", text: [
+      task.createdByName ? `Eingetragen von ${task.createdByName} · ${DATETIME.format(new Date(task.createdAt))}` : "",
+      edited && task.updatedByName ? `Zuletzt geändert von ${task.updatedByName} · ${DATETIME.format(new Date(task.updatedAt))}` : "",
+    ].filter(Boolean).join(" · ") })
     : null;
 
   const actions = el("div", { class: "task-actions" });
@@ -1766,7 +1845,8 @@ function saveTaskOffline(body) {
     details: body.details.trim(),
     dueDate: body.dueDate,
     private: Boolean(body.private) || !state.canPostForClass,
-    updatedByName: state.membership.memberName,
+    ...(state.membership.role === "admin" && !(Boolean(body.private) || !state.canPostForClass)
+      ? { createdByName: state.membership.memberName, updatedByName: state.membership.memberName } : {}),
     createdAt: now,
     updatedAt: now,
     status: "open",
@@ -3805,6 +3885,9 @@ async function init() {
     renderDay();
     $("kind-filter").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "auto" : "smooth" });
   });
+  $("cal-prev").addEventListener("click", () => changeCalendarMonth(-1));
+  $("cal-next").addEventListener("click", () => changeCalendarMonth(1));
+  $("button-all-events").addEventListener("click", () => { state.calDay = null; renderDay(); });
   for (const b of $("kind-filter").querySelectorAll("button")) {
     b.addEventListener("click", () => { writeJsonStorage(KIND_FILTER_KEY, b.dataset.filter); renderDay(); });
   }

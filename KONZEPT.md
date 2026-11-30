@@ -35,7 +35,7 @@ Drei Rollen pro Klasse. Wer eintragen darf, legt der Admin fest; lesen und abhak
 | Klasse umbenennen oder löschen | ja | nein | nein |
 | Braucht eine E-Mail-Adresse | ja | nein | nein |
 
-Eine Klasse kann mehrere Admins haben, damit sie nicht an einer Person hängt. Eintragende dürfen alles bearbeiten, damit jeder Fehler sofort korrigieren kann; jede Aufgabe zeigt „zuletzt geändert von“. Löschen – der einzige Schritt, der etwas unwiderruflich entfernt – dürfen Eintragende nur bei eigenen Einträgen. Wer den eigenen Status sieht, legt jede Person selbst fest: niemand (Standard), alle oder bestimmte Personen.
+Eine Klasse kann mehrere Admins haben, damit sie nicht an einer Person hängt. Eintragende dürfen alles bearbeiten, damit jeder Fehler sofort korrigieren kann; wer eingetragen bzw. zuletzt geändert hat, sehen nur Admins (Wunsch aus der Klasse). Löschen – der einzige Schritt, der etwas unwiderruflich entfernt – dürfen Eintragende nur bei eigenen Einträgen. Wer den eigenen Status sieht, legt jede Person selbst fest: niemand (Standard), alle oder bestimmte Personen.
 
 **Private Aufgaben:** Jede Person kann Einträge nur für sich anlegen, zum Beispiel „Vokabeln für den Test lernen“ – auch ohne Eintragsrecht. Sie stehen in derselben Tagesansicht mit Schloss-Symbol und dem Hinweis „Nur für dich“, haben Status und Abgabedatum wie alle anderen und sind für niemanden sonst sichtbar, auch nicht für Admins. Beim Eintragen gibt es dafür einen Schalter „Nur für mich“; wer kein Eintragsrecht hat, legt automatisch private Aufgaben an.
 

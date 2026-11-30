@@ -172,10 +172,27 @@
         <button type="button" data-filter="events">Termine</button>
       </div>
 
+      <section id="event-calendar" class="event-calendar" aria-label="Termine im Kalender" hidden>
+        <div class="cal-head">
+          <button id="cal-prev" class="icon-button" type="button" aria-label="Voriger Monat">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <h2 id="cal-title" class="cal-title" aria-live="polite"></h2>
+          <button id="cal-next" class="icon-button" type="button" aria-label="Nächster Monat">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+      </section>
+
       <section id="events-section" class="task-section events-section" hidden>
         <h2 id="events-title" class="section-title">Termine</h2>
         <ul id="events-list" class="task-list"></ul>
         <button id="button-more-events" class="link-button more-events" type="button" hidden></button>
+        <button id="button-all-events" class="link-button more-events" type="button" hidden>Alle Termine zeigen</button>
       </section>
 
       <div id="day-groups"></div>
