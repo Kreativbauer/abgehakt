@@ -1049,8 +1049,8 @@ function renderDay() {
   const week = weekType(day);
   $("day-date").textContent = DATE_LONG.format(fromDateStr(day)) + (week ? ` · ${week.toUpperCase()}-Woche` : "");
 
-  const visible = onlyNextOfSeries(state.tasks.filter((x) => isTaskVisible(x) && x.dueDate >= day
-    && (day >= t || !x.createdAt || toDateStr(new Date(x.createdAt)) <= day)));
+  const visible = onlyNextEventOfKind(onlyNextOfSeries(state.tasks.filter((x) => isTaskVisible(x) && x.dueDate >= day
+    && (day >= t || !x.createdAt || toDateStr(new Date(x.createdAt)) <= day))));
 
   // Filter „Alles · Hausaufgaben · Termine“ – nur sichtbar, wenn es Termine gibt.
   const anyEvents = state.tasks.some((x) => isEvent(x) && isTaskVisible(x));
@@ -1217,6 +1217,30 @@ function onlyNextOfSeries(list) {
   return list.filter((x) => !x.seriesId || next.get(x.seriesId) === x);
 }
 
+/**
+ * Gleiche Termine nicht doppelt (Wunsch aus der Klasse): Von Terminen mit gleicher Art und gleichem Fach – bei sonstigen
+ * Terminen gleichem Namen – steht in der Liste nur der nächste. Der spätere erscheint, sobald der erste vorbei ist.
+ * Der Kalender zeigt weiter alle. `laterSameEvent` merkt sich das nächste Datum für den Hinweis am Termin.
+ */
+let laterSameEvent = new Map();
+
+function sameEventKey(x) {
+  const what = x.kind === "other" ? (x.title || "").trim().toLowerCase() : (x.subjectId || x.subject.toLowerCase());
+  return `${x.private ? "p" : "k"}|${x.kind}|${what}`;
+}
+
+function onlyNextEventOfKind(list) {
+  laterSameEvent = new Map();
+  const first = new Map();
+  for (const x of [...list].filter(isEvent).sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
+    const key = sameEventKey(x);
+    const cur = first.get(key);
+    if (!cur) first.set(key, x);
+    else if (!laterSameEvent.has(cur.id) && x.dueDate !== cur.dueDate) laterSameEvent.set(cur.id, x.dueDate);
+  }
+  return list.filter((x) => !isEvent(x) || first.get(sameEventKey(x)) === x);
+}
+
 function renderTask(task, showDate) {
   const done = !isEvent(task) && task.status === "done";
   const expanded = state.expanded.has(task.id);
@@ -1248,6 +1272,9 @@ function renderTask(task, showDate) {
   if (linkCount) meta.append(el("span", { class: "link-badge" }, svgIcon(ICON_LINK, 12, 2), document.createTextNode(linkCount === 1 ? "Link" : `${linkCount} Links`)));
   if (isLocalId(task.id)) meta.append(el("span", { class: "pending-badge", text: "wird gesendet …" }));
   if (task.seriesId) meta.append(el("span", { class: "series-badge", text: "↻ wiederkehrend" }));
+  if (laterSameEvent.has(task.id)) {
+    meta.append(el("span", { class: "series-badge", text: `danach wieder am ${DATE_SHORT.format(fromDateStr(laterSameEvent.get(task.id)))}` }));
+  }
 
   const body = el("button", {
     class: "task-main",
