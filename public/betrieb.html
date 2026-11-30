@@ -50,6 +50,29 @@
 
     <div class="card settings-card">
       <h2 class="section-title">Benachrichtigungen</h2>
+      <div id="op-channel" role="radiogroup" aria-label="Benachrichtigen über" hidden>
+        <p class="hint">Benachrichtigen über:</p>
+        <label class="radio"><input type="radio" name="op-channel" value="webpush"> <span>Web Push auf diesem Gerät</span></label>
+        <label class="radio"><input type="radio" name="op-channel" value="pushover"> <span>Pushover (z. B. für die Betriebs-App)</span></label>
+        <p id="error-op-channel" class="error" role="alert" hidden></p>
+      </div>
+      <div id="op-pushover" hidden>
+        <p id="op-pushover-status" class="hint"></p>
+        <label for="op-pushover-user">User Key</label>
+        <input id="op-pushover-user" class="input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30">
+        <label for="op-pushover-token">API-Token</label>
+        <input id="op-pushover-token" class="input" type="password" autocomplete="off" maxlength="30">
+        <label class="toggle"><input id="op-pushover-feedback" type="checkbox"><span>Ideen und Fehler</span></label>
+        <label class="toggle"><input id="op-pushover-reports" type="checkbox"><span>Meldungen, die Admins für in Ordnung halten</span></label>
+        <label class="toggle"><input id="op-pushover-classes" type="checkbox"><span>Neue Klasse angelegt</span></label>
+        <p class="hint">Pushover bekommt nur kurze Hinweise wie „Neue Nachricht aus der App: Idee“ – nie Texte aus Nachrichten oder Heften.</p>
+        <p id="op-pushover-saved" class="hint" role="status"></p>
+        <div class="invite-actions">
+          <button id="button-op-pushover-save" class="button button-primary button-small" type="button">Speichern</button>
+          <button id="button-op-pushover-test" class="button button-small" type="button" hidden>Test schicken</button>
+        </div>
+      </div>
+      <div id="op-webpush">
       <p id="op-push-status" class="hint">Benachrichtigungen bei neuen Ideen und Fehlern und bei Meldungen, die Admins für in Ordnung halten. Keine Inhalte aus Heften.</p>
       <div id="op-push-options" hidden>
         <label class="toggle"><input id="op-push-feedback" type="checkbox"><span>Ideen und Fehler</span></label>
@@ -62,6 +85,7 @@
         <button id="button-op-push-on" class="button button-primary button-small" type="button" hidden>Einschalten</button>
         <button id="button-op-push-test" class="button button-small" type="button" hidden>Test schicken</button>
         <button id="button-op-push-off" class="button button-small" type="button" hidden>Ausschalten</button>
+      </div>
       </div>
     </div>
 

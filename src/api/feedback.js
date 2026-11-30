@@ -52,7 +52,8 @@ export async function sendFeedback(request, env) {
     ).bind(newId(), body.kind, text, config.version, platformOf(request), now, ticket),
   ]);
   const preview = text.length > 120 ? `${text.slice(0, 117).trimEnd()} …` : text;
-  await enqueueOperator(env, "feedback", `${KINDS[body.kind]}: ${preview}`);
+  // Pushover bekommt nur die Art, nie den Text (siehe operator-push.js).
+  await enqueueOperator(env, "feedback", `${KINDS[body.kind]}: ${preview}`, { plain: `Neue Nachricht aus der App: ${KINDS[body.kind]}` });
   return json({ ok: true }, 201);
 }
 

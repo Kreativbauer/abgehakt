@@ -18,7 +18,10 @@ import { runNotifications } from "./jobs/notify.js";
 import { deleteSubscription, pushKey, saveSubscription, subscriptionStatus, testPush } from "./api/push.js";
 import { addMember, createOwnCode, createPersonalCode, leaveClass, listMembers, removeMember, renameSelf, updateMember, updateSettings } from "./api/members.js";
 import { createTask, deleteTask, listDeletedTasks, seenDeletedNotices, listTasks, restoreTask, setTaskState, updateTask } from "./api/tasks.js";
-import { operatorPushDelete, operatorPushSave, operatorPushStatus, operatorPushTest } from "./api/operator-push.js";
+import {
+  operatorNotifySave, operatorNotifyStatus, operatorNotifyTest, operatorPushDelete, operatorPushSave, operatorPushStatus,
+  operatorPushTest,
+} from "./api/operator-push.js";
 
 const VERSION = config.version;
 const DAILY_CRON = "23 2 * * *"; // muss zu wrangler.jsonc passen
@@ -88,6 +91,9 @@ const ROUTES = [
   ["PUT", "/api/operator/push", operatorPushSave, "operator"],
   ["POST", "/api/operator/push/delete", operatorPushDelete, "operator"],
   ["POST", "/api/operator/push/test", operatorPushTest, "operator"],
+  ["POST", "/api/operator/notify/status", operatorNotifyStatus, "operator"],
+  ["PUT", "/api/operator/notify", operatorNotifySave, "operator"],
+  ["POST", "/api/operator/notify/test", operatorNotifyTest, "operator"],
   ["GET", "/api/reports", listReports],
   ["POST", "/api/reports/:id", resolveReport],
   ["GET", "/api/members", listMembers],

@@ -139,8 +139,12 @@ function forget() {
   keyConfirmed = false;
   $("input-key").value = "";
   opPush.checkedFor = ""; // Benachrichtigungen bleiben eingeschaltet, nur die Einstellungen sind ohne Schlüssel nicht zu sehen
+  opNotify.status = null;
+  opNotify.checkedFor = "";
+  opNotify.chosen = null;
   renderKeyState();
   renderOpPush();
+  renderOpNotify();
 }
 
 function renderKeyState() {
@@ -155,7 +159,10 @@ function renderKeyState() {
     : "Angemeldet – Schlüssel auf diesem Gerät gespeichert (ohne Face ID).";
   $("remember-box").hidden = Boolean(v) || !keyConfirmed;
   // Benachrichtigungen erst prüfen, wenn ein Schlüssel feststeht (entsperrt, gemerkt oder schon bestätigt).
-  if (operatorKey || keyConfirmed) refreshOpPush();
+  if (operatorKey || keyConfirmed) {
+    refreshOpPush();
+    refreshOpNotify();
+  }
 }
 
 function currentKey() {
@@ -552,6 +559,111 @@ $("button-op-push-on").addEventListener("click", enableOpPush);
 $("button-op-push-off").addEventListener("click", disableOpPush);
 $("button-op-push-test").addEventListener("click", testOpPush);
 for (const id of ["op-push-feedback", "op-push-reports", "op-push-classes"]) $(id).addEventListener("change", saveOpPush);
+
+// ---------- Kanal: Web Push oder Pushover ----------
+// Gespeichert auf dem Server (operator_notify_settings) – gilt für alle Geräte und auch für die Betriebs-App.
+// User Key und API-Token kommen nie zurück; leere Felder beim Speichern behalten die gespeicherten Werte.
+
+const opNotify = { status: null, checkedFor: "", loading: false, chosen: null };
+
+function chosenChannel() {
+  return opNotify.chosen || (opNotify.status ? opNotify.status.channel : "webpush");
+}
+
+function renderOpNotify() {
+  const ready = Boolean(opNotify.status);
+  const channel = chosenChannel();
+  $("op-channel").hidden = !ready;
+  for (const r of document.querySelectorAll('input[name="op-channel"]')) r.checked = r.value === channel;
+  $("op-webpush").hidden = ready && channel === "pushover";
+  $("op-pushover").hidden = !ready || channel !== "pushover";
+  if (!ready) return;
+  const p = opNotify.status.pushover;
+  const active = opNotify.status.channel === "pushover";
+  let status;
+  if (active) status = `An – Benachrichtigungen kommen über Pushover (User Key …${p.userHint}).`;
+  else if (p.configured) status = `Pushover ist eingerichtet (User Key …${p.userHint}). „Speichern“ schaltet darauf um.`;
+  else status = "Auf pushover.net den User Key (Startseite) und einen API-Token (unter „Create an Application“) kopieren und hier eintragen.";
+  $("op-pushover-status").textContent = status;
+  $("op-pushover-user").placeholder = p.configured ? `gespeichert (…${p.userHint}) – leer lassen` : "30 Zeichen";
+  $("op-pushover-token").placeholder = p.configured ? "gespeichert – leer lassen" : "30 Zeichen";
+  $("op-pushover-feedback").checked = p.feedback;
+  $("op-pushover-reports").checked = p.reports;
+  $("op-pushover-classes").checked = p.classes;
+  $("button-op-pushover-test").hidden = !active;
+}
+
+async function refreshOpNotify() {
+  const key = currentKey();
+  if (!key || opNotify.checkedFor === key || opNotify.loading) return renderOpNotify();
+  opNotify.loading = true;
+  try {
+    opNotify.status = await call("/api/operator/notify/status", { method: "POST", body: {} });
+    opNotify.checkedFor = key;
+    show("error-op-channel", "");
+  } catch (err) {
+    show("error-op-channel", err.message);
+  } finally {
+    opNotify.loading = false;
+  }
+  renderOpNotify();
+}
+
+async function saveOpNotify(channel) {
+  show("error-op-channel", "");
+  $("op-pushover-saved").textContent = "";
+  const button = $("button-op-pushover-save");
+  button.disabled = true;
+  try {
+    opNotify.status = await call("/api/operator/notify", {
+      method: "PUT",
+      body: {
+        channel,
+        pushoverUser: $("op-pushover-user").value,
+        pushoverToken: $("op-pushover-token").value,
+        feedback: $("op-pushover-feedback").checked,
+        reports: $("op-pushover-reports").checked,
+        classes: $("op-pushover-classes").checked,
+      },
+    });
+    opNotify.chosen = null;
+    $("op-pushover-user").value = "";
+    $("op-pushover-token").value = "";
+    renderOpNotify();
+    $("op-pushover-saved").textContent = channel === "pushover" ? "Gespeichert – Benachrichtigungen kommen jetzt über Pushover." : "";
+  } catch (err) {
+    show("error-op-channel", err.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function chooseChannel(channel) {
+  opNotify.chosen = channel;
+  show("error-op-channel", "");
+  $("op-pushover-saved").textContent = "";
+  const current = opNotify.status.channel;
+  // Zurück zu Web Push und Pushover mit gespeicherten Daten gehen sofort; ein neues Pushover braucht erst die Daten.
+  if (channel !== current && (channel === "webpush" || opNotify.status.pushover.configured)) await saveOpNotify(channel);
+  else renderOpNotify();
+}
+
+async function testOpNotify() {
+  show("error-op-channel", "");
+  $("op-pushover-saved").textContent = "";
+  try {
+    await call("/api/operator/notify/test", { method: "POST", body: {} });
+    $("op-pushover-saved").textContent = "Test verschickt – kommt gleich in Pushover an.";
+  } catch (err) {
+    show("error-op-channel", err.message);
+  }
+}
+
+for (const r of document.querySelectorAll('input[name="op-channel"]')) {
+  r.addEventListener("change", () => { if (r.checked) chooseChannel(r.value); });
+}
+$("button-op-pushover-save").addEventListener("click", () => saveOpNotify("pushover"));
+$("button-op-pushover-test").addEventListener("click", testOpNotify);
 
 // Start (erst hier, damit alle Teile oben schon bereitstehen).
 renderKeyState();
