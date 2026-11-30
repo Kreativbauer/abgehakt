@@ -1,3 +1,4 @@
+import config from "../../config.json";
 // Web Push ohne fremde Bibliothek: Verschlüsselung nach RFC 8291 (aes128gcm) und Absender-Nachweis nach
 // RFC 8292 (VAPID). Nur WebCrypto. Die Schlüssel liegen als Cloudflare-Secrets:
 //   VAPID_PUBLIC_KEY  – öffentlicher Schlüssel (base64url, 65 Byte), geht auch an die App
@@ -91,7 +92,7 @@ async function signVapid(env, origin) {
   const claims = b64url(enc.encode(JSON.stringify({
     aud: origin,
     exp,
-    sub: env.VAPID_SUBJECT || "mailto:info@skyhome42.de",
+    sub: env.VAPID_SUBJECT || `mailto:${config.kontaktEmail}`,
   })));
   const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, await vapidKey(env), enc.encode(`${header}.${claims}`));
   return { exp, value: `vapid t=${header}.${claims}.${b64url(signature)}, k=${String(env.VAPID_PUBLIC_KEY).trim()}` };

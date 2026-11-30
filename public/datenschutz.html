@@ -10,8 +10,8 @@
   <meta name="robots" content="noindex, follow">
   <title>Hinweise zum Datenschutz – Abgehakt</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css?v=0.38.0">
-  <script src="/js/start.js?v=0.38.0" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=@@VERSION@@">
+  <script src="/js/start.js?v=@@VERSION@@" defer></script>
 </head>
 <body class="app">
   <header class="topbar">
@@ -40,7 +40,7 @@
     <p>
       Nils Kaplan<br>
       @@ANSCHRIFT_STRASSE@@, @@ANSCHRIFT_ORT@@<br>
-      E-Mail: <a href="mailto:info@skyhome42.de">info@skyhome42.de</a>
+      E-Mail: <a href="mailto:@@KONTAKT_EMAIL@@">@@KONTAKT_EMAIL@@</a>
     </p>
     <p>Siehe auch das <a href="/impressum">Impressum</a>.</p>
 
@@ -48,7 +48,7 @@
 
     <h3>Wenn du einer Klasse beitrittst (alle Mitglieder)</h3>
     <ul>
-      <li><strong>Name</strong> in der Klasse (Spitznamen sind erlaubt) und deine <strong>Rolle</strong> (Mitglied, Eintragende, Admin) – bei Eintragenden auch, für welche Fächer sie eintragen dürfen</li>
+      <li><strong>Name</strong> in der Klasse (Spitznamen sind erlaubt) und deine <strong>Rolle</strong> (Mitglied, Eintragende*r, Admin) – bei Eintragenden auch, für welche Fächer sie eintragen dürfen</li>
       <li>Zeitpunkt des Beitritts und wann du bestätigt hast, mindestens 16 Jahre alt zu sein oder das Einverständnis deiner Eltern zu haben</li>
       <li>ein <strong>Geräte-Schlüssel</strong>, mit dem dein Gerät angemeldet bleibt. Auf dem Server speichern wir davon nur eine Prüfsumme, aus der sich der Schlüssel nicht zurückrechnen lässt.</li>
       <li>wann ein Gerät zuletzt genutzt wurde (höchstens stündlich aktualisiert) – damit erkennen wir, ob eine Klasse noch aktiv ist</li>
@@ -112,7 +112,7 @@
       <li><strong>Alle in deiner Klasse</strong> sehen deinen Namen und deine Rolle sowie die Hausaufgaben der Klasse mit „zuletzt geändert von“.</li>
       <li><strong>Ob du etwas erledigt hast</strong>, sehen andere nur, wenn du das in den Einstellungen freigibst (Standard: niemand).</li>
       <li><strong>Private Aufgaben und Notizen</strong> siehst nur du – auch keine Admins.</li>
-      <li><strong>Deine Wahlfächer</strong> siehst nur du. Bist du Eintragende, sehen sie auch die Admins – damit sie dir nur Fächer zum Eintragen zuteilen können, die du selbst hast. Die Fächerliste der Klasse sehen alle; pflegen dürfen sie Admins und Eintragende.</li>
+      <li><strong>Deine Wahlfächer</strong> siehst nur du. Bist du Eintragende*r, sehen sie auch die Admins – damit sie dir nur Fächer zum Eintragen zuteilen können, die du selbst hast. Die Fächerliste der Klasse sehen alle; pflegen dürfen sie Admins und Eintragende.</li>
       <li><strong>Admins</strong> können Mitglieder einladen, umbenennen, entfernen und Rechte vergeben.</li>
       <li><strong>Gemeldete Einträge</strong> sehen die Admins der Klasse. Halten sie den Eintrag für in Ordnung oder reagieren sie nicht, sieht auch der Betreiber den gemeldeten Eintrag (nur diesen) und entscheidet: Eintrag ist in Ordnung, Eintrag ausblenden, Admins verwarnen oder – bei schweren Verstößen – die Klasse löschen.</li>
       <li><strong>Der Betreiber</strong> sieht sich die Inhalte der Klassen sonst nicht an.</li>
@@ -161,18 +161,18 @@
     <ul>
       <li><strong>Auskunft:</strong> In der App unter „Einstellungen → Für mich → Meine Daten“ lässt sich alles herunterladen, was Abgehakt zu dieser Person in der Klasse gespeichert hat.</li>
       <li><strong>Löschen:</strong> „Klasse verlassen“ in den Einstellungen. Dabei werden Häkchen, Notizen, private Aufgaben und die Wahlfach-Auswahl gelöscht, der Name wird durch „Ehemaliges Mitglied“ ersetzt und das Gerät verliert den Zugang. Ohne Zugriff auf das Gerät kann auch ein Admin der Klasse die Person entfernen – mit demselben Ergebnis. Mit „Alle meine Daten löschen“ (ebenfalls in den Einstellungen) geschieht das für alle Klassen auf dem Gerät auf einmal, ein Admin-Konto wird mit gelöscht und auf dem Gerät bleibt nichts zurück.</li>
-      <li><strong>Über uns:</strong> Klappt beides nicht, schreibt an <a href="mailto:info@skyhome42.de">info@skyhome42.de</a>. Weil wir von Mitgliedern weder E-Mail-Adresse noch echten Namen kennen und die Inhalte der Klassen nicht sehen, brauchen wir zwei Angaben, um die richtige Person zu finden (Art. 11 und 12 Abs. 6 DSGVO): die <strong>Kennung der Klasse</strong> (in der App unter „Einstellungen → Klasse“, auch jede Person aus der Klasse kann sie nennen) und den <strong>Namen, unter dem das Kind in der Klasse steht</strong>. Damit entfernen wir die Person wie oben beschrieben und löschen ein Admin-Konto, das sonst nirgends gebraucht wird. Eine Kopie der Daten können wir nicht selbst erstellen – dafür bitte „Meine Daten“ in der App nutzen.</li>
+      <li><strong>Über uns:</strong> Klappt beides nicht, schreibt an <a href="mailto:@@KONTAKT_EMAIL@@">@@KONTAKT_EMAIL@@</a>. Weil wir von Mitgliedern weder E-Mail-Adresse noch echten Namen kennen und die Inhalte der Klassen nicht sehen, brauchen wir zwei Angaben, um die richtige Person zu finden (Art. 11 und 12 Abs. 6 DSGVO): die <strong>Kennung der Klasse</strong> (in der App unter „Einstellungen → Klasse“, auch jede Person aus der Klasse kann sie nennen) und den <strong>Namen, unter dem das Kind in der Klasse steht</strong>. Damit entfernen wir die Person wie oben beschrieben und löschen ein Admin-Konto, das sonst nirgends gebraucht wird. Eine Kopie der Daten können wir nicht selbst erstellen – dafür bitte „Meine Daten“ in der App nutzen.</li>
     </ul>
 
     <h2>9. Deine Rechte</h2>
-    <p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Vieles kannst du direkt in der App erledigen: deine Daten herunterladen („Einstellungen → Für mich → Meine Daten“), deinen Namen ändern, festlegen, wer deinen Status sieht, und die Klasse verlassen. Für alles andere schreib an <a href="mailto:info@skyhome42.de">info@skyhome42.de</a>.</p>
+    <p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Vieles kannst du direkt in der App erledigen: deine Daten herunterladen („Einstellungen → Für mich → Meine Daten“), deinen Namen ändern, festlegen, wer deinen Status sieht, und die Klasse verlassen. Für alles andere schreib an <a href="mailto:@@KONTAKT_EMAIL@@">@@KONTAKT_EMAIL@@</a>.</p>
     <p>Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO), zum Beispiel bei der Behörde in dem Bundesland, in dem du wohnst oder zur Schule gehst.</p>
 
     <p class="legal-links"><a href="/impressum">Impressum</a> · <a href="/">Startseite</a></p>
   </main>
 
   <footer class="footer">
-    <span class="status">Version 0.38.0</span>
+    <span class="status">Version @@VERSION@@</span>
   </footer>
 </body>
 </html>

@@ -14,7 +14,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "0.38.0",
+    version: "0.37.0",
     items: [
       "Neu in den Einstellungen: „Alle meine Daten löschen“. Du trittst damit aus allen Klassen auf diesem Gerät aus, ein Admin-Konto mit E-Mail wird mit gelöscht, und auf dem Gerät bleibt nichts von Abgehakt zurück.",
     ],

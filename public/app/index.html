@@ -15,10 +15,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="/css/style.css?v=0.38.0">
-  <script src="/js/boot.js?v=0.38.0"></script>
-  <script src="/js/changelog.js?v=0.38.0" defer></script>
-  <script src="/js/app.js?v=0.38.0" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=@@VERSION@@">
+  <script src="/js/boot.js?v=@@VERSION@@"></script>
+  <script src="/js/changelog.js?v=@@VERSION@@" defer></script>
+  <script src="/js/app.js?v=@@VERSION@@" defer></script>
 </head>
 <body class="app">
   <p id="test-banner" class="test-banner" hidden>Testversion – eigene Test-Daten, nicht dein echtes Heft</p>
@@ -411,7 +411,7 @@
       <div class="card settings-card">
         <h2 class="section-title">Meine Wahlfächer</h2>
         <p id="settings-electives-text" class="hint"></p>
-        <button id="button-my-electives" class="button button-small" type="button">Wahlfächer ändern</button>
+        <button id="button-my-electives" class="button" type="button">Wahlfächer ändern</button>
       </div>
 
       <form id="form-visibility" class="card settings-card" novalidate>
@@ -458,17 +458,19 @@
         </div>
         <p id="error-push" class="error" role="alert" hidden></p>
         <div class="invite-actions">
-          <button id="button-push-on" class="button button-primary button-small" type="button" hidden>Einschalten</button>
-          <button id="button-push-install" class="button button-small" type="button" hidden>Anleitung</button>
-          <button id="button-push-test" class="button button-small" type="button" hidden>Test schicken</button>
-          <button id="button-push-off" class="button button-small" type="button" hidden>Ausschalten</button>
+          <button id="button-push-on" class="button button-primary" type="button" hidden>Einschalten</button>
+          <button id="button-push-install" class="button" type="button" hidden>Anleitung</button>
+          <button id="button-push-test" class="button" type="button" hidden>Test schicken</button>
+          <button id="button-push-off" class="button" type="button" hidden>Ausschalten</button>
         </div>
       </div>
 
       <div class="card device-zone">
         <h2 class="section-title">Als App installieren</h2>
         <p id="install-card-text" class="hint"></p>
-        <button id="button-install-again" class="button" type="button" hidden>Anleitung zeigen</button>
+        <div class="invite-actions">
+          <button id="button-install-again" class="button" type="button" hidden>Anleitung</button>
+        </div>
       </div>
 
       <div class="card device-zone">
@@ -725,7 +727,7 @@
 
   <footer class="footer">
     <nav class="legal-nav" aria-label="Rechtliches"><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></nav>
-    <span class="status">Version 0.38.0</span>
+    <span class="status">Version @@VERSION@@</span>
   </footer>
 </body>
 </html>

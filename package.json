@@ -1,13 +1,14 @@
 {
   "name": "abgehakt",
-  "version": "0.38.0",
+  "version": "0.38.1",
   "license": "AGPL-3.0-only",
   "private": true,
   "description": "Abgehakt – das kostenlose Klassen-Hausaufgabenheft (Cloudflare Workers + D1)",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "node scripts/einsetzen.js --out .dev-public && wrangler dev --assets .dev-public",
     "check": "node scripts/check-version.js",
+    "bump": "node scripts/version.js",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "wrangler deploy",

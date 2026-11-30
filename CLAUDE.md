@@ -17,17 +17,18 @@ Das vollständige Konzept steht in `KONZEPT.md` – bei inhaltlichen Fragen dort
    Version (Wunsch von Nils: mehrere Sachen als eine Version bringen). Solange ein PR offen ist, kommen weitere Änderungen
    in denselben PR, **ohne** erneute Erhöhung – nur von PATCH auf MINOR hochstufen, wenn eine neue Funktion dazukommt,
    und den „Was ist neu“-Eintrag dieser Version ergänzen. Die Testversion zeigt zusätzlich eine Build-Nummer
-   („Version 0.36.0-3“ = 3. Commit dieses PRs; `deploy.yml` setzt sie nur dort in package.json, HTML und – mit
-   Laufnummer – im Offline-Speicher, nie committen). Bei Änderungen an Skript, Styles, HTML oder Worker-Code (`public/`, `src/`) gegenüber `main` also
-   die Version erhöhen – an allen Stellen gleichzeitig:
-   - `version` in `package.json`
-   - alle `?v=…`-Angaben und angezeigten „Version x.y.z“ in den HTML-Dateien (`public/**/*.html`)
-   - `VERSION` in `public/sw.js` (neuer Cache für den Offline-Modus)
-   - `npm install --package-lock-only`, damit `package-lock.json` mitzieht
+   („Version 0.36.0-3“ = 3. Commit dieses PRs; `deploy.yml` setzt sie nur dort ein – mit Laufnummer im Offline-Speicher). Bei Änderungen an Skript, Styles, HTML oder Worker-Code (`public/`, `src/`) gegenüber `main` also
+   die Version erhöhen. **Die Version steht nur in `config.json`** (siehe „Zentrale Einstellungen“) – am einfachsten mit
+   `npm run bump -- patch|minor|major|x.y.z` (`scripts/version.js`, `--dry` zeigt nur an; zieht `package.json` und
+   `package-lock.json` mit). In `public/` stehen nur Platzhalter (`?v=@@VERSION@@`, `Version @@VERSION@@`,
+   `const VERSION = "@@VERSION@@"` in `sw.js`), eingesetzt beim Veröffentlichen. **Nie per Suchen-und-Ersetzen über alle
+   Dateien** – das hat schon Einträge in „Was ist neu“ umbenannt. Im Fließtext keine Versionsnummern, lieber ein Datum.
    Schema: `MAJOR.MINOR.PATCH` – Fehlerbehebung = PATCH, neue Funktion = MINOR.
    `npm run check` prüft, dass alles zusammenpasst; der Deploy bricht sonst ab.
-   Neue Funktion (MINOR, `x.y.0`) → oben in `public/js/changelog.js` einen Eintrag „Was ist neu“ ergänzen:
-   1–3 kurze Sätze in Alltagssprache aus Sicht der Nutzer. Fehlerbehebungen (PATCH) bekommen keinen.
+   Neue Funktion (MINOR, `x.y.0`): `npm run bump -- minor` legt oben in `public/js/changelog.js` einen Eintrag mit „TODO“
+   an – durch 1–3 kurze Sätze in Alltagssprache aus Sicht der Nutzer ersetzen (`npm run check` schlägt bis dahin fehl, ebenso
+   bei doppelten oder falsch sortierten Versionen). Fehlerbehebungen (PATCH) bekommen keinen Eintrag.
+   Wird ein offener PR von PATCH zu MINOR: `npm run bump -- x.y.0` mit der passenden Nummer.
 
 2. **Nie Daten löschen oder überschreiben.**
    - Datenbank-Migrationen in `migrations/` sind nur additiv: neue Tabellen, neue Spalten,
@@ -72,8 +73,8 @@ Das vollständige Konzept steht in `KONZEPT.md` – bei inhaltlichen Fragen dort
   Platzhalter `<span class="todo">[…]</span>` füllt nur Nils aus (`npm run check` weist darauf hin).
 - **Anschrift nie in den Code:** In `impressum.html` und `datenschutz.html` stehen nur `@@ANSCHRIFT_STRASSE@@` und
   `@@ANSCHRIFT_ORT@@`. `deploy.yml` setzt sie beim Veröffentlichen aus den GitHub-Secrets `ANSCHRIFT_STRASSE` /
-  `ANSCHRIFT_ORT` ein (`scripts/anschrift-einsetzen.js`; echte Seite: fehlt ein Secret → Abbruch, Testversion: Hinweistext).
-  Lokal sieht man die Platzhalter. `npm run check` prüft, dass sie da sind.
+  `ANSCHRIFT_ORT` ein (`scripts/einsetzen.js`; echte Seite: fehlt ein Secret → Abbruch, Testversion und lokal: Hinweistext).
+  `npm run check` prüft, dass die Platzhalter da sind.
 
 ## Projektstruktur
 
@@ -91,7 +92,9 @@ src/jobs/notify.js   alle 5 Minuten: Benachrichtigungen verschicken (Warteschlan
 src/api/             API-Endpunkte (join.js, me.js, tasks.js, account.js, classes.js, members.js, operator.js, reports.js, feedback.js, subjects.js, push.js, operator-push.js)
 src/lib/             Hilfen: http.js (Antworten, Fehler, Rate-Limit), crypto.js, auth.js, devices.js, email.js, purge.js, webpush.js
 migrations/          D1-Migrationen (nur additiv!)
-scripts/             check-version.js (Regelprüfung), create-class.js (Testklasse anlegen)
+config.json          zentrale Einstellungen: Version, Adresse, Kontakt-E-Mail (siehe „Zentrale Einstellungen“)
+scripts/             check-version.js (Regelprüfung), version.js (npm run bump), einsetzen.js (Werte in public/ einsetzen),
+                     create-class.js (Testklasse anlegen)
 wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
 .github/workflows/deploy.yml   prüft PRs und veröffentlicht sie auf die Testversion, veröffentlicht main automatisch
 ```
@@ -405,15 +408,29 @@ Erreichbar ist alles weiterhin über den Link. Zum Veröffentlichen an drei Stel
 `<meta name="robots">` in `public/index.html` entfernen, die `X-Robots-Tag`-Zeilen bei `/`, `/index.html`
 und `/img/*` in `public/_headers` entfernen, die `Sitemap:`-Zeile in `public/robots.txt` wieder aktivieren.
 
-## Adresse und Domain
+## Zentrale Einstellungen (`config.json`)
 
-Die öffentliche Adresse steht an diesen Stellen – bei eigener Domain alle zusammen ändern:
-`public/index.html` (canonical, og:url, og:image), `public/sitemap.xml`, `public/robots.txt` (Sitemap),
-`wrangler.jsonc` (`APP_URL`, `EMAIL_FROM` auf die bei Resend verifizierte Domain).
+Version, Adresse und Kontakt-E-Mail stehen **nur** in `config.json` – dort ändern, sonst nirgends:
+
+```json
+{ "version": "x.y.z", "appUrl": "https://… (ohne / am Ende)", "kontaktEmail": "…" }
+```
+
+- In `public/` stehen Platzhalter `@@VERSION@@`, `@@APP_URL@@`, `@@KONTAKT_EMAIL@@` (dazu `@@ANSCHRIFT_…@@` aus Secrets).
+  `scripts/einsetzen.js` setzt sie ein: beim Veröffentlichen direkt in `public/` (`deploy.yml`, wird nicht committet),
+  lokal in eine Kopie `.dev-public/` (`npm run dev` – nach Änderungen an `public/` neu starten).
+- Der Worker liest `config.json` direkt (`/api/health`, Feedback-Version, Passwort-Seite der Testversion, VAPID-Absender
+  `mailto:<kontaktEmail>`, Links in E-Mails `<appUrl>/app/`). `wrangler.jsonc` setzt nur noch, was je Umgebung anders ist
+  (Testversion: `APP_URL`, `EMAIL_FROM`).
+- `npm run check` meldet feste Werte statt Platzhalter in `public/` und eine abweichende Version in `package.json`.
+- **Eigene Domain:** `appUrl` in `config.json` ändern, dazu `EMAIL_FROM` in `wrangler.jsonc` auf die bei Resend
+  verifizierte Domain; die Adresse der Testversion steht in `deploy.yml` und `wrangler.jsonc` (`env.test`).
+- Neue Werte, die sich ändern können → als Feld in `config.json` + Platzhalter + Ersetzung in `scripts/einsetzen.js`.
 
 ## Befehle
 
-- `npm run dev` – lokal starten (http://localhost:8787)
+- `npm run dev` – lokal starten (http://localhost:8787; setzt vorher die Werte aus `config.json` in `.dev-public/` ein)
+- `npm run bump -- patch|minor|major|x.y.z` – Version erhöhen (`config.json`, `package.json`, `package-lock.json`)
 - `npm run db:migrate:local` – Migrationen auf die lokale Testdatenbank anwenden
 - `npm run check` – Regelprüfung (Version, CSP, Migrationen)
 - `npm run class:create -- "Name"` – Testklasse mit Einladungscode in der lokalen Datenbank anlegen

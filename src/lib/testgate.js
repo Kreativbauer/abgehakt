@@ -5,7 +5,7 @@
 // HMAC des Passworts – ein neues Passwort meldet alle Geräte ab. Fehlt das Secret, bleibt die Testversion gesperrt.
 //
 // Frei zugänglich (enthält nichts aus Heften, wird vom Browser teils ohne Cookie geladen): Manifest, Symbole, CSS.
-import pkg from "../../package.json";
+import config from "../../config.json";
 import { rateLimit } from "./http.js";
 
 const COOKIE = "abgehakt_test";
@@ -118,7 +118,7 @@ function page(message, next, status) {
   <meta name="robots" content="noindex, nofollow">
   <title>Testversion – Abgehakt</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css?v=${pkg.version}">
+  <link rel="stylesheet" href="/css/style.css?v=${config.version}">
 </head>
 <body class="app">
   <main class="content legal">

@@ -1,8 +1,10 @@
 // Prüft die festen Regeln aus CLAUDE.md automatisch (läuft lokal und vor jedem Deploy):
-//  1. Alle ?v=…-Angaben, angezeigten „Version x.y.z“ und die VERSION in public/sw.js stimmen mit
-//     der Version in package.json überein.
+//  1. Version, Adresse und Kontakt-E-Mail stehen nur in config.json: In public/ nur Platzhalter (@@VERSION@@,
+//     @@APP_URL@@, @@KONTAKT_EMAIL@@ – eingesetzt von scripts/einsetzen.js beim Veröffentlichen), package.json passt.
 //  2. Kein Inline-Code im HTML (<script> mit Inhalt, <style>, style="…", on…="…", javascript:).
 //  3. Migrationen löschen oder überschreiben keine Daten (kein DROP, DELETE, TRUNCATE, UPDATE, REPLACE).
+//     Dazu „Was ist neu“: Eintrag für x.y.0, keine doppelten/unsortierten Versionen, kein „TODO“.
+//     Version ändern immer mit `npm run bump` (scripts/version.js).
 //  4. Optional: `node scripts/check-version.js <git-ref>` – wenn sich seit <git-ref> Dateien in
 //     public/ oder src/ geändert haben, muss auch die Version erhöht worden sein.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -12,8 +14,13 @@ import { execSync } from "node:child_process";
 const root = new URL("..", import.meta.url).pathname;
 const errors = [];
 
+const config = JSON.parse(readFileSync(join(root, "config.json"), "utf8"));
+const version = config.version;
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-const version = pkg.version;
+if (!/^\d+\.\d+\.\d+$/.test(version || "")) errors.push(`config.json: „version“ muss x.y.z sein, ist „${version}“`);
+if (pkg.version !== version) errors.push(`package.json: version ${pkg.version} passt nicht zu config.json (${version}) – npm run bump benutzen`);
+const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
+if (lock.version !== version) errors.push(`package-lock.json: version ${lock.version} passt nicht zu config.json (${version}) – npm run bump benutzen`);
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -27,11 +34,11 @@ for (const file of walk(join(root, "public")).filter((f) => extname(f) === ".htm
   const html = readFileSync(file, "utf8");
   const rel = file.slice(root.length);
 
-  for (const m of html.matchAll(/\?v=([\w.-]+)/g)) {
-    if (m[1] !== version) errors.push(`${rel}: ?v=${m[1]} passt nicht zu Version ${version}`);
+  for (const m of html.matchAll(/\?v=([\w.@-]+)/g)) {
+    if (m[1] !== "@@VERSION@@") errors.push(`${rel}: ?v=${m[1]} – bitte ?v=@@VERSION@@ (Wert kommt aus config.json)`);
   }
   for (const m of html.matchAll(/Version (\d+\.\d+\.\d+)/g)) {
-    if (m[1] !== version) errors.push(`${rel}: angezeigte „Version ${m[1]}“ passt nicht zu ${version}`);
+    errors.push(`${rel}: „Version ${m[1]}“ – bitte „Version @@VERSION@@“; im Fließtext keine Versionsnummern (lieber ein Datum)`);
   }
   if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) errors.push(`${rel}: Inline-<script> gefunden`);
   if (/<style[\s>]/i.test(html)) errors.push(`${rel}: <style>-Block gefunden`);
@@ -42,8 +49,16 @@ for (const file of walk(join(root, "public")).filter((f) => extname(f) === ".htm
 
 // 1b: Service Worker – neue Version = neuer Cache, sonst bekommen Geräte offline alte Dateien.
 const swVersion = readFileSync(join(root, "public", "sw.js"), "utf8").match(/const VERSION = "([^"]+)"/);
-if (!swVersion || swVersion[1] !== version) {
-  errors.push(`public/sw.js: VERSION ${swVersion ? swVersion[1] : "fehlt"} passt nicht zu ${version}`);
+if (!swVersion || swVersion[1] !== "@@VERSION@@") {
+  errors.push(`public/sw.js: bitte const VERSION = "@@VERSION@@" (Wert kommt aus config.json)`);
+}
+// Adresse und Kontakt-E-Mail nur als Platzhalter – sonst stimmt nach einer Änderung in config.json nicht mehr alles.
+for (const file of walk(join(root, "public"))) {
+  if (![".html", ".xml", ".txt", ".js", ".webmanifest", ".json"].includes(extname(file))) continue;
+  const text = readFileSync(file, "utf8");
+  const rel = file.slice(root.length);
+  if (config.appUrl && text.includes(config.appUrl)) errors.push(`${rel}: Adresse ${config.appUrl} – bitte @@APP_URL@@`);
+  if (config.kontaktEmail && text.includes(config.kontaktEmail)) errors.push(`${rel}: ${config.kontaktEmail} – bitte @@KONTAKT_EMAIL@@`);
 }
 
 // 1c: Markierung für „CSS vollständig geladen“ muss die letzte Regel in style.css sein
@@ -67,6 +82,16 @@ for (const file of [...walk(join(root, "public")), ...walk(join(root, "src"))]) 
 {
   const changelog = readFileSync(join(root, "public", "js", "changelog.js"), "utf8");
   const listed = [...changelog.matchAll(/version: "([^"]+)"/g)].map((m) => m[1]);
+  const num = (v) => v.split(".").reduce((a, n) => a * 1000 + Number(n), 0);
+  if (new Set(listed).size !== listed.length) {
+    errors.push(`public/js/changelog.js: Version doppelt (${listed.filter((v, i) => listed.indexOf(v) !== i).join(", ")}) – Einträge nie per Suchen-und-Ersetzen umbenennen`);
+  }
+  if (listed.some((v, i) => i > 0 && num(v) >= num(listed[i - 1]))) {
+    errors.push("public/js/changelog.js: Einträge müssen absteigend sortiert sein (neueste zuerst)");
+  }
+  if (/TODO/.test(changelog)) {
+    errors.push("public/js/changelog.js: Eintrag enthält noch „TODO“ – bitte ausfüllen (npm run bump legt ihn so an)");
+  }
   if (/^\d+\.\d+\.0$/.test(version) && !listed.includes(version)) {
     errors.push(`public/js/changelog.js: Eintrag für ${version} fehlt (neue Funktion → kurz in Alltagssprache beschreiben)`);
   }
@@ -90,8 +115,13 @@ if (baseRef && !/^0+$/.test(baseRef)) {
     const changed = execSync(`git diff --name-only ${baseRef} HEAD -- public src`, { cwd: root })
       .toString().trim();
     if (changed) {
-      const oldPkg = JSON.parse(execSync(`git show ${baseRef}:package.json`, { cwd: root }).toString());
-      if (oldPkg.version === version) {
+      let oldVersion;
+      try {
+        oldVersion = JSON.parse(execSync(`git show ${baseRef}:config.json`, { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString()).version;
+      } catch {
+        oldVersion = JSON.parse(execSync(`git show ${baseRef}:package.json`, { cwd: root }).toString()).version; // vor config.json
+      }
+      if (oldVersion === version) {
         errors.push(`Dateien in public/ oder src/ geändert, aber Version ist noch ${version}:\n    ${changed.split("\n").join("\n    ")}`);
       }
     }
@@ -100,7 +130,7 @@ if (baseRef && !/^0+$/.test(baseRef)) {
   }
 }
 
-// Anschrift nur als Platzhalter (setzt deploy.yml aus Secrets ein, scripts/anschrift-einsetzen.js) – nie im Code.
+// Anschrift nur als Platzhalter (setzt deploy.yml aus Secrets ein, scripts/einsetzen.js) – nie im Code.
 for (const name of ["impressum.html", "datenschutz.html"]) {
   const html = readFileSync(join(root, "public", name), "utf8");
   if (!html.includes("@@ANSCHRIFT_STRASSE@@") || !html.includes("@@ANSCHRIFT_ORT@@")) {

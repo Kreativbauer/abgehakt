@@ -41,7 +41,7 @@ export async function restore(request, env) {
   return withCookies(json({ memberships }), cookies);
 }
 
-const ROLES = { admin: "Admin", editor: "Eintragende", member: "Mitglied" };
+const ROLES = { admin: "Admin", editor: "Eintragende*r", member: "Mitglied" };
 const VISIBILITY = { none: "niemand", all: "alle in der Klasse", some: "ausgewählte Personen" };
 const REPORT_STATUS = {
   open: "offen", admin_hidden: "Eintrag von Admins entfernt", admin_dismissed: "von Admins als in Ordnung markiert",
