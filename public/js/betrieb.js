@@ -258,17 +258,40 @@ const OUTCOMES = [
   ["explained", "Erklärung (z. B. kein Fehler)"],
 ];
 
+// „Als Issue anlegen“: öffnet im privaten Repo (config.json → issueRepo) ein neues Issue mit Titel und Text –
+// ohne GitHub-Schlüssel, Nils speichert es selbst. Nichts wird automatisch übertragen.
+const ISSUE_REPO = "@@ISSUE_REPO@@";
+
+function issueUrl(f) {
+  const firstLine = f.text.split("\n").find((l) => l.trim()) || f.text;
+  const title = `${f.kindLabel}: ${firstLine.length > 70 ? `${firstLine.slice(0, 67).trimEnd()} …` : firstLine}`;
+  const source = f.own ? "Eigener Eintrag" : `Aus der App (anonym) · Version ${f.appVersion} · ${f.platform}`;
+  const quoted = f.text.slice(0, 5000).split("\n").map((l) => `> ${l}`).join("\n");
+  const body = [
+    `**${f.kindLabel}** · ${DATETIME.format(new Date(f.createdAt))} · ${source}`,
+    "",
+    quoted,
+    f.outcome ? `\nStatus in /betrieb: ${f.outcomeLabel}${f.reply ? ` – Antwort: ${f.reply}` : ""}` : "",
+  ].join("\n");
+  return `https://github.com/${ISSUE_REPO}/issues/new?${new URLSearchParams({ title, body })}`;
+}
+
+function issueLink(f) {
+  return el("a", { class: "button button-small", href: issueUrl(f), target: "_blank", rel: "noopener noreferrer", text: "Als Issue anlegen" });
+}
+
 function renderFeedback(f) {
   const item = el("li", { class: "card feedback" },
     el("p", { class: "report-reason feedback-kind", text: `${KIND_ICON[f.kind] || ""} ${f.kindLabel} · ${DATETIME.format(new Date(f.createdAt))}` }),
     el("p", { class: "feedback-text", text: f.text }),
-    el("p", { class: "hint", text: `Version ${f.appVersion} · ${f.platform}` }),
+    el("p", { class: "hint", text: f.own ? "Eigener Eintrag" : `Version ${f.appVersion} · ${f.platform}` }),
     f.outcome ? el("p", { class: "hint", text: `Bisher: ${f.outcomeLabel}${f.reply ? ` – „${f.reply}“` : ""}` }) : null,
   );
   if (!f.canReply) {
-    item.append(el("p", { class: "hint", text: "Aus einer älteren App-Version – eine Antwort käme nicht an." }),
-      el("div", { class: "invite-actions" },
-        el("button", { class: "button button-small", type: "button", text: "Erledigt", onclick: () => doneFeedback(f) })));
+    if (!f.own) item.append(el("p", { class: "hint", text: "Aus einer älteren App-Version – eine Antwort käme nicht an." }));
+    item.append(el("div", { class: "invite-actions" },
+        el("button", { class: "button button-small", type: "button", text: "Erledigt", onclick: () => doneFeedback(f) }),
+        issueLink(f)));
     return item;
   }
   const outcome = el("select", { class: "input", "aria-label": "Status" },
@@ -282,7 +305,8 @@ function renderFeedback(f) {
     el("div", { class: "invite-actions" },
       el("button", { class: "button button-small button-primary", type: "button", text: "Antwort senden",
         onclick: () => replyFeedback(f, outcome.value, reply.value, error) }),
-      el("button", { class: "button button-small", type: "button", text: "Ohne Antwort erledigt", onclick: () => doneFeedback(f) })),
+      el("button", { class: "button button-small", type: "button", text: "Ohne Antwort erledigt", onclick: () => doneFeedback(f) }),
+      issueLink(f)),
   );
   return item;
 }
@@ -319,6 +343,17 @@ async function doneFeedback(f) {
 }
 
 $("button-load-feedback").addEventListener("click", loadFeedback);
+$("form-own-feedback").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  show("error-own-feedback", "");
+  try {
+    await call("/api/operator/feedback", { method: "POST", body: { kind: $("own-feedback-kind").value, text: $("own-feedback-text").value } });
+    $("own-feedback-text").value = "";
+    await loadFeedback();
+  } catch (err) {
+    show("error-own-feedback", err.message);
+  }
+});
 
 // ---------- Person entfernen (Wunsch der Eltern / der Person) ----------
 

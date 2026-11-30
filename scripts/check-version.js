@@ -59,6 +59,7 @@ for (const file of walk(join(root, "public"))) {
   const rel = file.slice(root.length);
   if (config.appUrl && text.includes(config.appUrl)) errors.push(`${rel}: Adresse ${config.appUrl} – bitte @@APP_URL@@`);
   if (config.kontaktEmail && text.includes(config.kontaktEmail)) errors.push(`${rel}: ${config.kontaktEmail} – bitte @@KONTAKT_EMAIL@@`);
+  if (config.issueRepo && text.includes(config.issueRepo)) errors.push(`${rel}: ${config.issueRepo} – bitte @@ISSUE_REPO@@`);
 }
 
 // 1c: Markierung für „CSS vollständig geladen“ muss die letzte Regel in style.css sein

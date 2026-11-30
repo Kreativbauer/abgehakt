@@ -225,7 +225,10 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   (SHA-256 der member-ID + Uhrzeit, Migration 0017), der tägliche Lauf löscht sie nach 24 Stunden.
 - Betreiber liest in `/betrieb` → „Feedback laden“ und antwortet: Status (`feedback.outcome`: `done` Umgesetzt,
   `planned` Geplant – bleibt in der Liste, `declined` Wird nicht umgesetzt, `explained` Erklärung – Text Pflicht) + optionaler
-  Text (`reply`), oder „Ohne Antwort erledigt“. Täglicher Lauf löscht Erledigtes nach 6 Monaten, alles nach spätestens 12 Monaten.
+  Text (`reply`), oder „Ohne Antwort erledigt“. Eigene Einträge des Betreibers: Formular über der Liste →
+  `POST /api/operator/feedback { kind, text }` (`platform = 'Betrieb'`, `own: true`, keine Antwort). **„Als Issue anlegen“**
+  öffnet `github.com/<issueRepo>/issues/new` mit Titel und Text (`issueUrl()` in `betrieb.js`, Repo aus `config.json` →
+  `issueRepo`, Platzhalter `@@ISSUE_REPO@@`) – kein GitHub-Schlüssel, Nils speichert selbst; in den Hinweisen zum Datenschutz erwähnt. Täglicher Lauf löscht Erledigtes nach 6 Monaten, alles nach spätestens 12 Monaten.
 - **Antworten bleiben anonym** (Migration 0019): Die App erzeugt pro Nachricht eine zufällige Kennung (`newTicket()`), die nur
   auf dem Gerät liegt (localStorage `abgehakt.feedback`, max. 20); der Server speichert nur `ticket_hash`. Abholen ohne
   Anmeldung über `POST /api/feedback/status { tickets }` (max. 30, Rate-Limit `feedback-status`, unbekannte → `gone`),
@@ -427,10 +430,10 @@ und `/img/*` in `public/_headers` entfernen, die `Sitemap:`-Zeile in `public/rob
 Version, Adresse und Kontakt-E-Mail stehen **nur** in `config.json` – dort ändern, sonst nirgends:
 
 ```json
-{ "version": "x.y.z", "appUrl": "https://… (ohne / am Ende)", "kontaktEmail": "…" }
+{ "version": "x.y.z", "appUrl": "https://… (ohne / am Ende)", "kontaktEmail": "…", "issueRepo": "owner/repo" }
 ```
 
-- In `public/` stehen Platzhalter `@@VERSION@@`, `@@APP_URL@@`, `@@KONTAKT_EMAIL@@` (dazu `@@ANSCHRIFT_…@@` aus Secrets).
+- In `public/` stehen Platzhalter `@@VERSION@@`, `@@APP_URL@@`, `@@KONTAKT_EMAIL@@`, `@@ISSUE_REPO@@` (dazu `@@ANSCHRIFT_…@@` aus Secrets).
   `scripts/einsetzen.js` setzt sie ein: beim Veröffentlichen direkt in `public/` (`deploy.yml`, wird nicht committet),
   lokal in eine Kopie `.dev-public/` (`npm run dev` – nach Änderungen an `public/` neu starten).
 - Der Worker liest `config.json` direkt (`/api/health`, Feedback-Version, Passwort-Seite der Testversion, VAPID-Absender

@@ -1,5 +1,6 @@
 {
-  "version": "0.40.0",
+  "version": "0.40.1",
   "appUrl": "https://abgehakt.nilskaplan8.workers.dev",
-  "kontaktEmail": "info@skyhome42.de"
+  "kontaktEmail": "info@skyhome42.de",
+  "issueRepo": "Kreativbauer/abgehakt-sicherung"
 }
