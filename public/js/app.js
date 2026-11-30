@@ -1078,7 +1078,9 @@ function renderDay() {
     ? `+ ${later} ${later === 1 ? "weiterer Termin" : "weitere Termine"} später`
     : `${later} ${later === 1 ? "Termin" : "Termine"} in mehr als ${EVENTS_AHEAD_DAYS} Tagen – anzeigen`;
   $("button-all-events").hidden = !calDay;
-  $("events-section").hidden = soon.length + later === 0;
+  $("events-section").hidden = soon.length + later === 0 && !calDay;
+  // Tag im Kalender gewählt → „Eintragen“ übernimmt das Datum (Art vorbelegt mit Schulaufgabe, änderbar).
+  $("button-add-label").textContent = calDay ? `Für ${DATE_SHORT.format(fromDateStr(calDay))} eintragen` : "Aufgabe eintragen";
   const homework = filter === "events" ? [] : visible.filter((x) => !isEvent(x));
 
   const groups = new Map();
@@ -1094,7 +1096,10 @@ function renderDay() {
       el("ul", { class: "task-list" }, ...tasks.map((x) => renderTask(x, false))));
   });
   $("day-groups").replaceChildren(...sections);
-  if (filter === "events") {
+  if (calDay) {
+    $("empty-day").textContent = "An diesem Tag steht noch nichts an.";
+    $("empty-day").hidden = soon.length > 0;
+  } else if (filter === "events") {
     $("empty-day").textContent = "Keine anstehenden Termine.";
     $("empty-day").hidden = soon.length + later > 0;
   } else {
@@ -1147,17 +1152,15 @@ function renderCalendar() {
     const cls = ["cal-cell", isWeekend(date) && "is-weekend", date < t && "is-past", date === t && "is-today",
       date === state.calDay && "is-selected"].filter(Boolean).join(" ");
     const num = el("span", { class: "cal-num", text: String(n) });
-    if (!list.length) {
-      cells.push(el("span", { class: cls }, num));
-      continue;
-    }
     const dots = el("span", { class: "cal-dots", "aria-hidden": "true" },
       ...list.slice(0, 3).map((x) => el("span", { class: `cal-dot cal-dot-${x.subject ? subjectColor(x.subject) : "accent"}` })));
+    // Jeder Tag lässt sich antippen: zeigt seine Termine, „Eintragen“ übernimmt dann das Datum.
     cells.push(el("button", {
-      class: `${cls} has-events`,
+      class: list.length ? `${cls} has-events` : cls,
       type: "button",
       "aria-pressed": String(date === state.calDay),
-      "aria-label": `${DATE_FULL.format(fromDateStr(date))}: ${list.map((x) => (x.subject ? `${x.subject} ${taskLabel(x)}` : taskLabel(x))).join(", ")}`,
+      "aria-label": `${DATE_FULL.format(fromDateStr(date))}: ${list.length
+        ? list.map((x) => (x.subject ? `${x.subject} ${taskLabel(x)}` : taskLabel(x))).join(", ") : "keine Termine"}`,
       onclick: () => {
         state.calDay = state.calDay === date ? null : date;
         renderDay();
@@ -1699,11 +1702,12 @@ function resetDuplicateHint() {
   $("button-task-save").textContent = "Speichern";
 }
 
-function openTaskForm(task = null) {
+/** preset (nur neue Einträge): { dueDate, kind } – z. B. aus dem Kalender unter „Termine“. */
+function openTaskForm(task = null, preset = {}) {
   state.editingId = task ? task.id : null;
   $("input-private").checked = false; // vor fillSubjectSelect(): Klassen-Eintrag ist der Standard
   resetDuplicateHint();
-  $("input-kind").value = task && task.kind ? task.kind : "homework";
+  $("input-kind").value = task && task.kind ? task.kind : preset.kind || "homework";
   fillSubjectSelect(task);
   $("input-title").value = task ? task.title : "";
   $("input-details").value = task ? task.details : "";
@@ -1713,8 +1717,8 @@ function openTaskForm(task = null) {
     $("input-title").value = "";
   }
   // Neue Aufgabe: Abgabe standardmäßig am nächsten Schultag nach dem angezeigten Tag.
-  $("input-due").value = task ? task.dueDate : stepSchoolDay(state.day, 1);
-  dueTouched = Boolean(task);
+  $("input-due").value = task ? task.dueDate : preset.dueDate || stepSchoolDay(state.day, 1);
+  dueTouched = Boolean(task || preset.dueDate);
   updateKindFields();
   $("paste-hint").hidden = true;
   $("due-hint").hidden = true;
@@ -3846,7 +3850,10 @@ async function init() {
     openClass(getActiveId());
   });
   $("button-join-more").addEventListener("click", () => startJoin());
-  $("button-add").addEventListener("click", () => openTaskForm());
+  $("button-add").addEventListener("click", () => {
+    const calDay = kindFilter() === "events" && state.calDay;
+    openTaskForm(null, calDay ? { dueDate: calDay, kind: "exam" } : {});
+  });
   $("button-task-cancel").addEventListener("click", closeTaskForm);
   $("switcher").addEventListener("change", (e) => openClass(e.target.value));
   $("button-to-login").addEventListener("click", startCreateClass);

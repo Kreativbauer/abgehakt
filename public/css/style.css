@@ -1111,7 +1111,9 @@ body.landing { padding: 0; }
 }
 .cal-cell.is-weekend, .cal-cell.is-past { color: var(--text-muted); }
 .cal-cell.is-today .cal-num { color: var(--danger); font-weight: 700; }
-.cal-cell.has-events { background: var(--accent-soft); cursor: pointer; }
+button.cal-cell { cursor: pointer; }
+button.cal-cell:hover { border-color: var(--border); }
+.cal-cell.has-events { background: var(--accent-soft); }
 .cal-cell.has-events:hover { border-color: var(--accent); }
 .cal-cell.is-selected { border-color: var(--accent); }
 .cal-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
