@@ -1,13 +1,15 @@
 name: Veröffentlichen
 
-# Läuft bei jedem Push auf main (also auch nach dem Mergen eines Pull Requests)
-# und lässt sich unter „Actions“ zusätzlich von Hand starten.
-# Pull Requests: prüfen und auf die Testversion (abgehakt-test) veröffentlichen.
+# Ablauf mit Sammel-Branch (siehe CLAUDE.md, Regel 1):
+#   PR → naechste-version   prüfen + Testversion; nach dem Mergen zeigt die Testversion alles Gesammelte
+#   PR naechste-version → main   = neue Version: Versionsnummer muss erhöht sein; nach dem Mergen echte Seite
+#   Dringende Fehlerbehebung: PR direkt → main (danach main in naechste-version übernehmen)
+# Lässt sich unter „Actions“ zusätzlich von Hand starten.
 on:
   push:
-    branches: [main]
+    branches: [main, naechste-version]
   pull_request:
-    branches: [main]
+    branches: [main, naechste-version]
   workflow_dispatch:
 
 # Nie zwei Deploys gleichzeitig.
@@ -29,15 +31,19 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      # Neue Versionsnummer nur für main verlangen (PR nach main bzw. Push auf main). In naechste-version sammeln sich
+      # Änderungen ohne eigene Nummer – dort nur die übrigen Regeln prüfen.
       - name: Regelprüfung (Version, CSP, Migrationen)
-        run: node scripts/check-version.js "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}"
+        run: node scripts/check-version.js "${{ (github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.base.sha) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before) || '' }}"
 
-  # Testversion: jeder Pull Request (aus diesem Repository) landet zuerst auf abgehakt-test – mit eigener
-  # Datenbank, nie den echten Daten. Erst das Mergen veröffentlicht auf der echten Adresse.
+  # Testversion (abgehakt-test, eigene Datenbank, nie die echten Daten): jeder Pull Request aus diesem Repository und
+  # jeder Push auf naechste-version (= alles Gesammelte). Erst das Mergen nach main veröffentlicht auf der echten Adresse.
   deploy-test:
     name: Testversion veröffentlichen
     needs: check
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/naechste-version')
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-test
@@ -53,19 +59,20 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      # Ein Pull Request sammelt mehrere Änderungen unter EINER Versionsnummer (erst das Mergen zählt). Die Testversion
-      # zeigt zusätzlich die Build-Nummer: „Version 0.36.0-3“ = dritter Stand dieses PRs. Die Werte (Version, Adresse,
+      # Die Testversion zeigt zur Version (= aktuelle Version auf main) eine Build-Nummer: bei einem PR die Commits dieses
+      # PRs, bei naechste-version die Commits seit main („Version 0.41.2-7“ = 7 gesammelte Commits). Die Werte (Version, Adresse,
       # Kontakt-E-Mail) stehen nur in config.json; scripts/einsetzen.js setzt sie hier in public/ ein – mit Laufnummer im
       # Offline-Speicher (?v=, sw.js), damit jede Fassung neu geladen wird. Nur hier im Ablauf, wird nicht committet.
       - name: Werte einsetzen (Version mit Build-Nummer, Adresse der Testversion, Anschrift)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           ANSCHRIFT_STRASSE: ${{ secrets.ANSCHRIFT_STRASSE }}
           ANSCHRIFT_ORT: ${{ secrets.ANSCHRIFT_ORT }}
         run: |
           set -euo pipefail
           V=$(node -p "require('./config.json').version")
+          if [ -z "$BASE_SHA" ]; then BASE_SHA=$(git rev-parse origin/main); fi   # Push auf naechste-version
           N=$(git rev-list --count "$BASE_SHA..$HEAD_SHA")
           SHOWN="$V-$N"
           CACHE="$SHOWN.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
@@ -133,7 +140,7 @@ jobs:
             echo "## Testversion ist online"
             echo ""
             echo "https://abgehakt-test.nilskaplan8.workers.dev/app/ – eigene Datenbank, echte Daten bleiben unberührt."
-            echo "Passt alles? Dann den Pull Request mergen – erst das veröffentlicht auf der echten Adresse."
+            echo "Passt alles? Dann den Pull Request mergen. Auf die echte Adresse kommt es erst mit dem PR naechste-version → main."
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
