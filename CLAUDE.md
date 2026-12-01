@@ -490,7 +490,10 @@ Version, Adresse und Kontakt-E-Mail stehen **nur** in `config.json` – dort än
   **Ansicht wechseln** (nur Testversion): Im Test-Balken oben „Ansicht: Eigene Rolle / Eintragende*r / Mitglied“
   (localStorage `abgehakt.testView`, lädt neu). `api()` schickt die Kopfzeile `X-Test-View`, `requireMember()` stuft die Rolle
   dann herab (`applyTestView()` in `src/lib/auth.js`, nur mit `gateActive()`, nie hochstufen) – Server und App verhalten sich
-  wie bei einer echten Person mit dieser Rolle. Die echte Rolle in der Datenbank bleibt unverändert. Lokal testen: `npx wrangler dev --env test --var TEST_PASSWORD:…` und Header
+  wie bei einer echten Person mit dieser Rolle. Die echte Rolle in der Datenbank bleibt unverändert.
+  **Startseite und Betrieb in der Testversion:** `/` leitet dort auf `/app/` weiter (`testGate()`); im Test-Balken führt
+  „Betrieb“ zu `/betrieb`, und `requireOperator()` verlangt bei `gateActive()` keinen `OPERATOR_KEY` (das Passwort der
+  Testversion genügt, `betrieb.js` überspringt die Schlüssel-Eingabe). Auf der echten Seite unverändert. Lokal testen: `npx wrangler dev --env test --var TEST_PASSWORD:…` und Header
   `Host: abgehakt-test.nilskaplan8.workers.dev`.
 
 ## Arbeitsweise

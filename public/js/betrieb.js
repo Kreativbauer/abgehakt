@@ -147,7 +147,19 @@ function forget() {
   renderOpNotify();
 }
 
+// Testversion: Das Passwort der Testversion genügt, der Server verlangt dort keinen Betreiber-Schlüssel.
+const IS_TEST_VERSION = location.hostname.startsWith("abgehakt-test.");
+
 function renderKeyState() {
+  if (IS_TEST_VERSION) {
+    operatorKey = "testversion"; // Platzhalter, der Server prüft ihn in der Testversion nicht
+    for (const id of ["key-entry", "key-locked", "remember-box"]) $(id).hidden = true;
+    $("key-ready").hidden = false;
+    $("key-ready-text").textContent = "Testversion – kein Betreiber-Schlüssel nötig.";
+    refreshOpPush();
+    refreshOpNotify();
+    return;
+  }
   const v = readVault();
   if (v && v.mode === "plain") operatorKey = v.key;
   const unlocked = Boolean(v && operatorKey);
