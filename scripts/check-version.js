@@ -6,7 +6,8 @@
 //     Dazu „Was ist neu“: Eintrag für x.y.0, keine doppelten/unsortierten Versionen, kein „TODO“.
 //     Version ändern immer mit `npm run bump` (scripts/version.js).
 //  4. Optional: `node scripts/check-version.js <git-ref>` – wenn sich seit <git-ref> Dateien in
-//     public/ oder src/ geändert haben, muss auch die Version erhöht worden sein.
+//     public/ oder src/ geändert haben, muss auch die Version erhöht worden sein. deploy.yml übergibt <git-ref> nur
+//     für main (Versions-PR, Push auf main); in naechste-version wird ohne Versionsnummer gesammelt.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
 import { execSync } from "node:child_process";

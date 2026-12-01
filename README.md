@@ -37,8 +37,8 @@ Abgehakt ist ein privates, nicht-kommerzielles Projekt und noch nicht offiziell 
 - **App:** HTML, CSS und JavaScript ohne Framework und ohne Build-Schritt, als Progressive Web App mit Service
   Worker.
 - **E-Mails** über [Resend](https://resend.com), **Benachrichtigungen** per Web Push ohne Zusatzbibliothek.
-- **Veröffentlichen:** GitHub Actions prüft jeden Pull Request, stellt ihn auf eine Testversion und veröffentlicht
-  `main` automatisch.
+- **Veröffentlichen:** GitHub Actions prüft jeden Pull Request und stellt ihn auf eine Testversion. Änderungen sammeln
+  sich im Branch `naechste-version` und gehen gebündelt als neue Version nach `main`, das automatisch veröffentlicht wird.
 
 ```
 public/        App und Webseiten (statisch ausgeliefert)

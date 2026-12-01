@@ -13,22 +13,29 @@ Das vollständige Konzept steht in `KONZEPT.md` – bei inhaltlichen Fragen dort
    Privates (offene Punkte, Sicherungen) gehört ins private Repo `Kreativbauer/abgehakt-sicherung`.
 
 
-1. **Versionsnummer erhöhen – einmal pro Pull Request, nicht pro Änderung.** Erst das Mergen nach `main` ist eine neue
-   Version (Wunsch von Nils: mehrere Sachen als eine Version bringen). Solange ein PR offen ist, kommen weitere Änderungen
-   in denselben PR, **ohne** erneute Erhöhung – nur von PATCH auf MINOR hochstufen, wenn eine neue Funktion dazukommt,
-   und den „Was ist neu“-Eintrag dieser Version ergänzen. Die Testversion zeigt zusätzlich eine Build-Nummer
-   („Version 0.36.0-3“ = 3. Commit dieses PRs; `deploy.yml` setzt sie nur dort ein – mit Laufnummer im Offline-Speicher). Bei Änderungen an Skript, Styles, HTML oder Worker-Code (`public/`, `src/`) gegenüber `main` also
-   die Version erhöhen. **Die Version steht nur in `config.json`** (siehe „Zentrale Einstellungen“) – am einfachsten mit
-   `npm run bump -- patch|minor|major|x.y.z` (`scripts/version.js`, `--dry` zeigt nur an; zieht `package.json` und
-   `package-lock.json` mit). In `public/` stehen nur Platzhalter (`?v=@@VERSION@@`, `Version @@VERSION@@`,
-   `const VERSION = "@@VERSION@@"` in `sw.js`), eingesetzt beim Veröffentlichen. **Nie per Suchen-und-Ersetzen über alle
-   Dateien** – das hat schon Einträge in „Was ist neu“ umbenannt. Im Fließtext keine Versionsnummern, lieber ein Datum.
-   Schema: `MAJOR.MINOR.PATCH` – Fehlerbehebung = PATCH, neue Funktion = MINOR.
-   `npm run check` prüft, dass alles zusammenpasst; der Deploy bricht sonst ab.
-   Neue Funktion (MINOR, `x.y.0`): `npm run bump -- minor` legt oben in `public/js/changelog.js` einen Eintrag mit „TODO“
-   an – durch 1–3 kurze Sätze in Alltagssprache aus Sicht der Nutzer ersetzen (`npm run check` schlägt bis dahin fehl, ebenso
-   bei doppelten oder falsch sortierten Versionen). Fehlerbehebungen (PATCH) bekommen keinen Eintrag.
-   Wird ein offener PR von PATCH zu MINOR: `npm run bump -- x.y.0` mit der passenden Nummer.
+1. **Änderungen sammeln, gebündelt veröffentlichen (Sammel-Branch `naechste-version`, Wunsch von Nils).**
+   - **Jede Änderung** kommt als eigener Pull Request nach **`naechste-version`** (nicht nach `main`), **ohne**
+     Versionserhöhung und ohne „Was ist neu“-Eintrag. Mergen veröffentlicht nur auf der Testversion (sie zeigt immer
+     alles Gesammelte), nicht auf der echten Seite. In die PR-Beschreibung eine Zeile **„Für ‚Was ist neu‘: …“**
+     (1–2 Sätze aus Sicht der Nutzer), wenn es eine neue Funktion ist – daraus entsteht später der Eintrag.
+   - **Neue Version** erst, wenn Nils es sagt („Bring die nächste Version raus“): Branch von `naechste-version`,
+     Version erhöhen (`npm run bump -- minor` bei neuen Funktionen, sonst `patch`), „Was ist neu“ aus den gesammelten
+     PRs zusammenfassen, PR **`naechste-version` → `main`** bzw. vom Arbeits-Branch nach `main`. Erst das Mergen nach `main`
+     veröffentlicht. Danach `main` in `naechste-version` übernehmen (Fast-Forward).
+   - **Dringende Fehlerbehebung** (die echte Seite ist kaputt): PR direkt nach `main` mit PATCH-Erhöhung, danach `main` in
+     `naechste-version` übernehmen.
+   - Die Testversion zeigt zur Version eine Build-Nummer („Version 0.41.2-7“ = 7 gesammelte Commits seit `main` bzw.
+     7. Commit eines PRs; `deploy.yml` setzt sie nur dort ein – mit Laufnummer im Offline-Speicher). `npm run check`
+     verlangt die erhöhte Version nur für PRs nach `main` (und beim Push auf `main`).
+   - **Die Version steht nur in `config.json`** (siehe „Zentrale Einstellungen“) – mit `npm run bump -- patch|minor|major|x.y.z`
+     (`scripts/version.js`, `--dry` zeigt nur an; zieht `package.json` und `package-lock.json` mit). In `public/` stehen nur
+     Platzhalter (`?v=@@VERSION@@`, `Version @@VERSION@@`, `const VERSION = "@@VERSION@@"` in `sw.js`), eingesetzt beim
+     Veröffentlichen. **Nie per Suchen-und-Ersetzen über alle Dateien** – das hat schon Einträge in „Was ist neu“
+     umbenannt. Im Fließtext keine Versionsnummern, lieber ein Datum.
+   - Schema: `MAJOR.MINOR.PATCH` – Fehlerbehebung = PATCH, neue Funktion = MINOR. Neue Funktion (MINOR, `x.y.0`):
+     `npm run bump -- minor` legt oben in `public/js/changelog.js` einen Eintrag mit „TODO“ an – durch 1–3 kurze Sätze in
+     Alltagssprache aus Sicht der Nutzer ersetzen (`npm run check` schlägt bis dahin fehl, ebenso bei doppelten oder falsch
+     sortierten Versionen). Fehlerbehebungen (PATCH) bekommen keinen Eintrag.
 
 2. **Nie Daten löschen oder überschreiben.**
    - Datenbank-Migrationen in `migrations/` sind nur additiv: neue Tabellen, neue Spalten,
@@ -474,10 +481,12 @@ Version, Adresse und Kontakt-E-Mail stehen **nur** in `config.json` – dort än
 - `npm run check` – Regelprüfung (Version, CSP, Migrationen)
 - `npm run class:create -- "Name"` – Testklasse mit Einladungscode in der lokalen Datenbank anlegen
   (mit `--remote` in der echten Datenbank – nur Nils führt das aus, nie Claude)
-- Veröffentlichen passiert automatisch bei jedem Push auf `main` – nicht von Hand deployen.
-- **Testversion:** Jeder Pull Request wird automatisch auf `https://abgehakt-test.nilskaplan8.workers.dev/app/` veröffentlicht
+- Veröffentlichen passiert automatisch bei jedem Push auf `main` – nicht von Hand deployen. Gesammelt wird in
+  `naechste-version` (siehe Regel 1).
+- **Testversion:** Jeder Pull Request und jeder Push auf `naechste-version` wird automatisch auf `https://abgehakt-test.nilskaplan8.workers.dev/app/` veröffentlicht
   (Job `deploy-test` in `deploy.yml`, `wrangler.jsonc` → `env.test`: Worker `abgehakt-test`, eigene D1 `abgehakt-test-db`,
-  Migrationen laufen dort zuerst). Nils testet dort, dann merged er. In der Test-App steht oben „Testversion“ (`#test-banner`).
+  Migrationen laufen dort zuerst). Nils testet dort, dann merged er (nach `naechste-version`; nach dem Mergen zeigt die
+  Testversion den gesammelten Stand). In der Test-App steht oben „Testversion“ (`#test-banner`).
   Eigene VAPID-Schlüssel der Testversion erzeugt der Job beim ersten Mal selbst (`wrangler secret bulk --env test`, niemand
   sieht sie); `RESEND_API_KEY` braucht die Testversion nicht: Mit `TEST_SHOW_CODES=1` (nur in `env.test`, plus Prüfung des Hostnamens
   `abgehakt-test.`) gibt `startLogin` den Anmeldecode direkt an die App zurück (`testCode`), keine E-Mail. Eigenen
@@ -507,4 +516,6 @@ Version, Adresse und Kontakt-E-Mail stehen **nur** in `config.json` – dort än
   3. Sonst nur gezielt ändern: Neues ergänzen, selbst Erledigtes entfernen, „Stand“-Zeile anpassen.
 
 - Vor jedem Commit `npm run check` ausführen.
-- Änderungen über einen Branch und Pull Request nach `main`; `main` wird automatisch veröffentlicht.
+- Änderungen über einen Branch und Pull Request nach **`naechste-version`** (siehe Regel 1); nur der Versions-PR und
+  dringende Fehlerbehebungen gehen nach `main`, und `main` wird automatisch veröffentlicht. Vor einem PR den Branch
+  auf den aktuellen Stand von `naechste-version` bringen.
