@@ -13,10 +13,14 @@ import { normalizeCode, sha256Hex } from "../lib/crypto.js";
 import { deleteUnusedAccountStmts, purgeClass, removeMemberStmts } from "../lib/purge.js";
 import { sendReportWarning } from "../lib/email.js";
 import { hideReportedTaskStmts, toReport } from "./reports.js";
+import { gateActive } from "../lib/testgate.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export async function requireOperator(request, env) {
+  // Nur Testversion: Das Passwort der Testversion (testGate, läuft vor jeder Anfrage) genügt, kein Betreiber-Schlüssel.
+  // Der echte Worker hat TEST_GATE nicht – dort gilt immer der Schlüssel.
+  if (gateActive(env, new URL(request.url))) return;
   const key = env.OPERATOR_KEY || "";
   if (key.length < 32) throw new ApiError(404, "Nicht gefunden.");
   const given = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");

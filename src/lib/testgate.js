@@ -31,6 +31,10 @@ export function gateActive(env, url) {
 /** null = durchlassen, sonst die Antwort (Formular, 401 oder Weiterleitung nach der Anmeldung). */
 export async function testGate(request, env, url) {
   if (url.pathname === LOGIN_PATH && request.method === "POST") return login(request, env, url);
+  // Die Testversion braucht keine Startseite: „/“ führt direkt ins Heft (Startseite weiter unter /index.html).
+  if (url.pathname === "/" && request.method === "GET") {
+    return new Response(null, { status: 302, headers: { Location: "/app/", "Cache-Control": "no-store" } });
+  }
   if (OPEN.some((re) => re.test(url.pathname))) return null;
   const password = env.TEST_PASSWORD || "";
   if (password && cookieOf(request) === (await tokenFor(password))) return null;
