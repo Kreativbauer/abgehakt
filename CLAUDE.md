@@ -423,7 +423,8 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   und 50 D1-Abfragen pro Aufruf, wenig CPU – Warteschlangen per `batch` löschen, Erinnerungen gesammelt als erledigt
   markieren, höchstens 25 Personen prüfen; VAPID-Header pro Push-Dienst ~11 Stunden wiederverwenden): zuerst die Warteschlange `push_outbox` („Neu: …“, beim Eintragen über `enqueueNewTask()` gefüllt, Wahlfächer
   beachtet, verfällt nach 1 Tag), dann die Erinnerungen (deutsche Zeit, höchstens 3 Stunden nach der gewählten Uhrzeit,
-  einmal pro Tag über `last_reminder_date`). 404/410 vom Push-Dienst → Abo löschen.
+  einmal pro Tag über `last_reminder_date`). 404/410 vom Push-Dienst → Abo löschen. Fehler werden je Teil abgefangen und
+  als `[Benachrichtigungen] Fehler bei …` geloggt (ein Teil stoppt die anderen nicht; Offenes kommt im nächsten Lauf).
 - Service Worker zeigt an (`push`) und öffnet beim Antippen das Heft (`notificationclick`).
 - **Betreiber** (`src/api/operator-push.js`, Karte „Benachrichtigungen“ auf `/betrieb`): eigener Service Worker
   `public/betrieb-sw.js` (Scope `/betrieb`, kein Cache), Abos in `operator_push_subscriptions` (max. 5 Geräte), Warteschlange
