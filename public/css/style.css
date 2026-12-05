@@ -1206,6 +1206,7 @@ button.cal-cell:hover { border-color: var(--border); }
 .dup-hint { gap: 6px; }
 #repeat-hint { margin-top: 8px; }
 .series-badge { color: var(--text-muted); font-size: 0.75rem; }
+.optional-badge { padding: 1px 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); font-size: 0.75rem; }
 
 /* Testversion (abgehakt-test): Band ganz oben */
 .test-banner {

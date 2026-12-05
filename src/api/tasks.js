@@ -106,6 +106,7 @@ function toTask(row, member) {
     details: row.details,
     dueDate: row.due_date,
     private: Boolean(row.owner_member_id),
+    optional: Boolean(row.optional),
     // Wer eingetragen bzw. zuletzt geändert hat, sehen nur Admins (Wunsch aus der Klasse) – bei eigenen privaten
     // Aufgaben ist es ohnehin die Person selbst.
     ...(member.role === "admin" && !row.owner_member_id
@@ -243,6 +244,7 @@ export async function createTask(request, env) {
   const title = cleanText(body.title, "title", { required: NEEDS_TITLE.has(kind) });
   const details = cleanText(body.details, "details");
   const dueDate = cleanDate(body.dueDate);
+  const optional = kind === "homework" && body.optional === true ? 1 : 0; // „freiwillig“ nur bei Hausaufgaben
   const dates = await repeatDates(env, classInfo.id, subj.subjectId, dueDate, body.repeat);
   if (recent.n + dates.length > MAX_NEW_TASKS_PER_HOUR) {
     throw new ApiError(429, "So viele Einträge auf einmal gehen gerade nicht. Bitte weniger Wochen wählen oder später weitermachen.");
@@ -252,13 +254,13 @@ export async function createTask(request, env) {
   const stored = dbKind(kind);
   const insert = env.DB.prepare(
     `INSERT INTO tasks (id, class_id, owner_member_id, subject, subject_id, kind, other_event, title, details, due_date,
-                        series_id, created_by, created_at, updated_by, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                        series_id, created_by, created_at, updated_by, updated_at, optional)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   await env.DB.batch(dates.map((date, i) => insert.bind(
     ids[i], classInfo.id, isPrivate ? member.id : null,
     subj.subject, subj.subjectId, stored.kind, stored.other, title, details, date, seriesId,
-    member.id, now, member.id, now,
+    member.id, now, member.id, now, optional,
   )));
   await touchClass(env, classInfo.id, now);
   // Klassen-Einträge: Benachrichtigung „Neu: …“ für die anderen vormerken (verschickt wird alle 5 Minuten) –
@@ -347,15 +349,16 @@ export async function updateTask(request, env, { id }) {
     details: "details" in body ? cleanText(body.details, "details") : row.details,
     dueDate: "dueDate" in body ? cleanDate(body.dueDate) : row.due_date,
   };
+  const optional = kind !== "homework" ? 0 : "optional" in body ? (body.optional === true ? 1 : 0) : row.optional ? 1 : 0;
   if (kind === "homework" && !next.title) throw new ApiError(400, "Bitte eintragen, was zu tun ist.");
   if (kind === "other" && !next.title) throw new ApiError(400, "Bitte eintragen, was für ein Termin es ist.");
   const now = Date.now();
   const stored = dbKind(kind);
   await env.DB.prepare(
     `UPDATE tasks SET subject = ?, subject_id = ?, kind = ?, other_event = ?, title = ?, details = ?, due_date = ?,
-                      updated_by = ?, updated_at = ?
+                      optional = ?, updated_by = ?, updated_at = ?
       WHERE id = ? AND deleted_at IS NULL`
-  ).bind(next.subject, next.subjectId, stored.kind, stored.other, next.title, next.details, next.dueDate, member.id, now, id).run();
+  ).bind(next.subject, next.subjectId, stored.kind, stored.other, next.title, next.details, next.dueDate, optional, member.id, now, id).run();
   await touchClass(env, classInfo.id, now);
 
   const updated = await loadVisibleTask(env, member, classInfo.id, id);

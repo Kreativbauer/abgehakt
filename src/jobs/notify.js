@@ -84,7 +84,7 @@ async function reminderMessage(env, sub, today) {
   const tomorrow = addDays(today, 1);
   const in3 = addDays(today, 3);
   const { results } = await env.DB.prepare(
-    `SELECT CASE WHEN t.other_event = 1 THEN 'other' ELSE t.kind END AS kind, t.title, t.due_date, t.subject_id, COALESCE(sj.name, t.subject) AS subject,
+    `SELECT CASE WHEN t.other_event = 1 THEN 'other' ELSE t.kind END AS kind, t.title, t.due_date, t.subject_id, t.optional, COALESCE(sj.name, t.subject) AS subject,
             COALESCE(sj.elective, 0) AS elective, sj.archived_at IS NOT NULL AS archived, ts.status
        FROM tasks t
        LEFT JOIN subjects sj ON sj.id = t.subject_id
@@ -98,7 +98,8 @@ async function reminderMessage(env, sub, today) {
 
   const lines = [];
   if (sub.notify_reminder) {
-    const open = tasks.filter((t) => t.kind === "homework" && t.due_date === tomorrow && t.status !== "done");
+    // Freiwillige Hausaufgaben zählen nicht als „noch offen“.
+    const open = tasks.filter((t) => t.kind === "homework" && !t.optional && t.due_date === tomorrow && t.status !== "done");
     if (open.length) {
       const subjects = [...new Set(open.map((t) => t.subject).filter(Boolean))];
       lines.push(`Für morgen noch offen: ${plural(open.length, "Hausaufgabe", "Hausaufgaben")}${subjects.length ? ` (${subjects.join(", ")})` : ""}`);
