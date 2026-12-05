@@ -299,6 +299,9 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   „Ab hier alle löschen“ → `DELETE /api/tasks/:id?following=1`. „Neu“-Benachrichtigung nur einmal pro Reihe.
   Im Heft steht von jeder Reihe nur der nächste Eintrag (`onlyNextOfSeries()`, bei Hausaufgaben der nächste nicht
   abgehakte), mit „↻ wiederkehrend“. Ferien werden nicht beachtet (einzeln löschen). Zählt voll zur Mengenbremse.
+- **Freiwillige Hausaufgaben** (Migration 0022, `tasks.optional`, Wunsch aus der Klasse): Schalter „Freiwillig“ im Formular
+  (nur bei `homework`, `#optional-row`), Abzeichen „freiwillig“, im Tag unter den Pflichtaufgaben; abhaken geht weiter.
+  Die Erinnerung am Vorabend (`notify.js`) zählt sie nicht als „noch offen“. Termine sind nie freiwillig (Server setzt 0).
 - Mengenbremse: höchstens 60 neue Einträge pro Person und Stunde (`MAX_NEW_TASKS_PER_HOUR`, 429). Die
   Offline-Warteschlange behandelt 429 wie „offline“ und sendet später erneut – es geht nichts verloren.
 - Abgabedatum ist ein Kalendertag `YYYY-MM-DD` (kein Zeitstempel, keine Zeitzonen-Probleme).
