@@ -151,9 +151,19 @@ async function sendReminders(env, now, budget, stats) {
 export async function runNotifications(env, now = Date.now()) {
   if (!pushConfigured(env)) return null;
   const stats = { sent: 0, failed: 0, gone: 0, nothing: 0 };
-  let used = await sendOperatorOutbox(env, now, MAX_SENDS, stats);
-  if (used < MAX_SENDS) used += await sendOutbox(env, now, MAX_SENDS - used, stats);
-  if (used < MAX_SENDS) await sendReminders(env, now, MAX_SENDS - used, stats);
+  // Jeder Teil für sich: Ein Fehler (z. B. Datenbank kurz nicht erreichbar) stoppt die anderen nicht und steht mit
+  // Meldung im Log. Nichts geht verloren – Warteschlange und Erinnerungen bleiben offen und kommen im nächsten Lauf.
+  const step = async (name, fn) => {
+    try {
+      return await fn();
+    } catch (err) {
+      console.error(`[Benachrichtigungen] Fehler bei ${name}: ${err && err.message ? err.message : err}`);
+      return 0;
+    }
+  };
+  let used = await step("Betreiber", () => sendOperatorOutbox(env, now, MAX_SENDS, stats));
+  if (used < MAX_SENDS) used += await step("Warteschlange", () => sendOutbox(env, now, MAX_SENDS - used, stats));
+  if (used < MAX_SENDS) await step("Erinnerungen", () => sendReminders(env, now, MAX_SENDS - used, stats));
   if (stats.sent || stats.failed || stats.gone) console.log(`[Benachrichtigungen] ${JSON.stringify(stats)}`);
   return stats;
 }
