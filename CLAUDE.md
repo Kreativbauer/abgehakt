@@ -290,6 +290,11 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   steht `delete_notice_pending = 1`; `GET /api/tasks` liefert `deletedNotices`, die App zeigt einmal „Ein Admin hat deinen
   Eintrag gelöscht“ (ohne Namen), „Verstanden“ → `POST /api/tasks/deleted-notices/seen { ids }`. Wiederherstellen setzt beides zurück.
   Im Datenexport enthalten.
+- **Nachricht beim Bearbeiten** (Migration 0023, freiwillig, max. 300 Zeichen): Bearbeitet ein Admin den Klassen-Eintrag einer
+  anderen Person, zeigt das Formular „Nachricht an <Name>“ (`#admin-message-row`, nur wenn `createdByName` ≠ eigener Name) →
+  `PATCH /api/tasks/:id` mit `{ message }` → `tasks.edit_note`, `edit_notice_pending = 1` (Server prüft Admin + fremder
+  Eintrag). `GET /api/tasks` liefert `editNotices`; dieselbe Karte wie beim Löschen („Ein Admin hat deinen Eintrag
+  geändert“, ohne Namen), „Verstanden“ quittiert beides über `POST /api/tasks/deleted-notices/seen`. Im Datenexport enthalten.
 - Doppelte Einträge: Beim Eintragen prüft `findDuplicates()` (nur in der App) gleiche Art + gleiches Fach + gleichen
   Tag unter den sichtbaren Einträgen. Treffer → Hinweis „Gibt es schon?“, zweites Tippen auf „Trotzdem speichern“ speichert.
 - Wiederkehrende Einträge: Formular „Wiederholen“ (jede Woche / alle 2 Wochen / jede Stunde laut Stundenplan) + „Bis“ →
