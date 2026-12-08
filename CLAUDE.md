@@ -389,6 +389,10 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   Service Worker manchmal ab. Deshalb lässt `sw.js` auch Dateien einer **anderen** Version (`?v=` ≠ `VERSION`) direkt
   vom Browser laden, statt sie selbst zu beantworten.
 - Aufgaben liegen pro Klasse in localStorage (`abgehakt.cache.<classId>`) und erscheinen sofort.
+- **Dauerhafter Speicher:** Nach dem Laden einer Klasse bittet `requestPersistentStorage()` einmal pro Sitzung um
+  `navigator.storage.persist()`, damit der Browser Anmeldung und Heft nicht bei Speichermangel löscht (Chrome gewährt es bei
+  installierten Apps meist still). Hilft nicht gegen „Beim Beenden löschen“, Inkognito oder Aufräum-Apps – dann landet man
+  ohne Hinweis auf der Seite zum Beitreten (auch das Cookie der Ersatz-Anmeldung ist dann weg).
 - Offline-Änderungen landen in `abgehakt.queue.<classId>` (neue Aufgaben mit `local-…`-ID, Status,
   Notizen) und werden beim Öffnen, bei „online“ und beim Zurückkehren in die App nachgeschickt.
   Bearbeiten/Löschen bestehender Aufgaben geht nur online.
