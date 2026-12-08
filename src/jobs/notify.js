@@ -84,7 +84,7 @@ async function reminderMessage(env, sub, today) {
   const tomorrow = addDays(today, 1);
   const in3 = addDays(today, 3);
   const { results } = await env.DB.prepare(
-    `SELECT CASE WHEN t.other_event = 1 THEN 'other' ELSE t.kind END AS kind, t.title, t.due_date, t.subject_id, COALESCE(sj.name, t.subject) AS subject,
+    `SELECT CASE WHEN t.other_event = 1 THEN 'other' ELSE t.kind END AS kind, t.title, t.due_date, t.subject_id, t.optional, COALESCE(sj.name, t.subject) AS subject,
             COALESCE(sj.elective, 0) AS elective, sj.archived_at IS NOT NULL AS archived, ts.status
        FROM tasks t
        LEFT JOIN subjects sj ON sj.id = t.subject_id
@@ -98,7 +98,8 @@ async function reminderMessage(env, sub, today) {
 
   const lines = [];
   if (sub.notify_reminder) {
-    const open = tasks.filter((t) => t.kind === "homework" && t.due_date === tomorrow && t.status !== "done");
+    // Freiwillige Hausaufgaben zählen nicht als „noch offen“.
+    const open = tasks.filter((t) => t.kind === "homework" && !t.optional && t.due_date === tomorrow && t.status !== "done");
     if (open.length) {
       const subjects = [...new Set(open.map((t) => t.subject).filter(Boolean))];
       lines.push(`Für morgen noch offen: ${plural(open.length, "Hausaufgabe", "Hausaufgaben")}${subjects.length ? ` (${subjects.join(", ")})` : ""}`);
@@ -150,9 +151,19 @@ async function sendReminders(env, now, budget, stats) {
 export async function runNotifications(env, now = Date.now()) {
   if (!pushConfigured(env)) return null;
   const stats = { sent: 0, failed: 0, gone: 0, nothing: 0 };
-  let used = await sendOperatorOutbox(env, now, MAX_SENDS, stats);
-  if (used < MAX_SENDS) used += await sendOutbox(env, now, MAX_SENDS - used, stats);
-  if (used < MAX_SENDS) await sendReminders(env, now, MAX_SENDS - used, stats);
+  // Jeder Teil für sich: Ein Fehler (z. B. Datenbank kurz nicht erreichbar) stoppt die anderen nicht und steht mit
+  // Meldung im Log. Nichts geht verloren – Warteschlange und Erinnerungen bleiben offen und kommen im nächsten Lauf.
+  const step = async (name, fn) => {
+    try {
+      return await fn();
+    } catch (err) {
+      console.error(`[Benachrichtigungen] Fehler bei ${name}: ${err && err.message ? err.message : err}`);
+      return 0;
+    }
+  };
+  let used = await step("Betreiber", () => sendOperatorOutbox(env, now, MAX_SENDS, stats));
+  if (used < MAX_SENDS) used += await step("Warteschlange", () => sendOutbox(env, now, MAX_SENDS - used, stats));
+  if (used < MAX_SENDS) await step("Erinnerungen", () => sendReminders(env, now, MAX_SENDS - used, stats));
   if (stats.sent || stats.failed || stats.gone) console.log(`[Benachrichtigungen] ${JSON.stringify(stats)}`);
   return stats;
 }

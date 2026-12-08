@@ -7,6 +7,13 @@
 
 const CHANGELOG = [
   {
+    version: "0.42.0",
+    items: [
+      "Hausaufgaben lassen sich als „freiwillig“ markieren – sie stehen dann unten und zählen nicht in der Erinnerung am Vorabend.",
+      "Du bleibst zuverlässiger angemeldet: Abgehakt bittet den Browser, deine Daten nicht von sich aus zu löschen.",
+    ],
+  },
+  {
     version: "0.41.0",
     items: [
       "Gleiche Termine im selben Fach stehen nur noch einmal im Heft – der nächste erscheint, wenn der erste vorbei ist.",

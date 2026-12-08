@@ -1091,7 +1091,8 @@ function renderDay() {
   }
   const sections = [...groups.keys()].sort().map((dueDate) => {
     const tasks = groups.get(dueDate).sort((a, b) =>
-      (a.status === "done") - (b.status === "done") || a.subject.localeCompare(b.subject, "de"));
+      (a.status === "done") - (b.status === "done") || Boolean(a.optional) - Boolean(b.optional)
+      || a.subject.localeCompare(b.subject, "de"));
     return el("section", { class: "task-section" },
       el("h2", { class: `section-title${dueDate === t ? " is-today" : ""}`, text: dueLabel(dueDate) }),
       el("ul", { class: "task-list" }, ...tasks.map((x) => renderTask(x, false))));
@@ -1272,6 +1273,7 @@ function renderTask(task, showDate) {
   if (linkCount) meta.append(el("span", { class: "link-badge" }, svgIcon(ICON_LINK, 12, 2), document.createTextNode(linkCount === 1 ? "Link" : `${linkCount} Links`)));
   if (isLocalId(task.id)) meta.append(el("span", { class: "pending-badge", text: "wird gesendet …" }));
   if (task.seriesId) meta.append(el("span", { class: "series-badge", text: "↻ wiederkehrend" }));
+  if (task.optional && !isEvent(task)) meta.append(el("span", { class: "optional-badge", text: "freiwillig" }));
   if (laterSameEvent.has(task.id)) {
     meta.append(el("span", { class: "series-badge", text: `danach wieder am ${DATE_SHORT.format(fromDateStr(laterSameEvent.get(task.id)))}` }));
   }
@@ -1718,6 +1720,7 @@ function updateKindFields() {
   $("input-title").placeholder = other ? "z. B. Klassenfoto, Wandertag, Elternabend" : "z. B. S. 42 Nr. 3 und 4";
   $("label-details").textContent = homework || other ? "Details" : "Themen / Details";
   $("input-details").placeholder = homework ? "" : other ? "z. B. Treffpunkt, was mitbringen" : "z. B. Lineare Funktionen, S. 20–35";
+  $("optional-row").hidden = !homework; // „Freiwillig“ gibt es nur bei Hausaufgaben
 }
 
 let dueTouched = false; // Abgabe von Hand geändert → nicht mehr automatisch vorschlagen
@@ -1774,6 +1777,7 @@ function openTaskForm(task = null, preset = {}) {
   fillSubjectSelect(task);
   $("input-title").value = task ? task.title : "";
   $("input-details").value = task ? task.details : "";
+  $("input-optional").checked = Boolean(task && task.optional);
   if (task && isEvent(task) && task.kind !== "other" && task.title) {
     // Ältere Termine mit Text: Text in die Details übernehmen (das Feld gibt es bei Terminen nicht).
     $("input-details").value = [task.title, task.details].filter(Boolean).join("\n\n");
@@ -1806,6 +1810,7 @@ async function onTaskSubmit(event) {
     title: $("input-title").value,
     details: $("input-details").value,
     dueDate: $("input-due").value,
+    optional: $("input-kind").value === "homework" && $("input-optional").checked,
   };
   if (body.kind === "other") {
     if (!body.title.trim()) return showError("error-task", "Bitte eintragen, was für ein Termin es ist.");
@@ -1936,6 +1941,7 @@ function saveTaskOffline(body) {
     title: body.title.trim(),
     details: body.details.trim(),
     dueDate: body.dueDate,
+    optional: Boolean(body.optional),
     private: Boolean(body.private) || !state.canPostForClass,
     ...(state.membership.role === "admin" && !(Boolean(body.private) || !state.canPostForClass)
       ? { createdByName: state.membership.memberName, updatedByName: state.membership.memberName } : {}),
@@ -2049,6 +2055,7 @@ async function openClass(classId, { keepNotice = false } = {}) {
     applySubjectInfo(res);
     saveCache();
     renderDeletedNotices(res.deletedNotices || []);
+    requestPersistentStorage();
     checkFeedbackReplies();
     renderSwitcher(list, m.classId);
     renderClassHeader();
@@ -3176,6 +3183,23 @@ async function resolveReport(r, action) {
   } catch (err) {
     if (handleAuthError(err)) return;
     showError("error-reports", err.message);
+  }
+}
+
+// ---------- Dauerhafter Speicher ----------
+// Bittet den Browser, die Daten dieser Seite (Anmeldung, Heft) nicht von sich aus zu löschen, z. B. bei wenig
+// Speicher. Chrome gewährt das bei installierten Apps meist ohne Nachfrage. Gegen „Beim Beenden löschen“ oder
+// Aufräum-Apps hilft es nicht. Erst nach dem Laden einer Klasse (also wenn es etwas zu behalten gibt), einmal pro Sitzung.
+let persistRequested = false;
+
+async function requestPersistentStorage() {
+  if (persistRequested || !navigator.storage || !navigator.storage.persist) return;
+  persistRequested = true;
+  try {
+    if (await navigator.storage.persisted()) return;
+    await navigator.storage.persist();
+  } catch {
+    // nicht unterstützt oder abgelehnt – dann bleibt es wie bisher
   }
 }
 

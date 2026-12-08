@@ -299,6 +299,9 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   „Ab hier alle löschen“ → `DELETE /api/tasks/:id?following=1`. „Neu“-Benachrichtigung nur einmal pro Reihe.
   Im Heft steht von jeder Reihe nur der nächste Eintrag (`onlyNextOfSeries()`, bei Hausaufgaben der nächste nicht
   abgehakte), mit „↻ wiederkehrend“. Ferien werden nicht beachtet (einzeln löschen). Zählt voll zur Mengenbremse.
+- **Freiwillige Hausaufgaben** (Migration 0022, `tasks.optional`, Wunsch aus der Klasse): Schalter „Freiwillig“ im Formular
+  (nur bei `homework`, `#optional-row`), Abzeichen „freiwillig“, im Tag unter den Pflichtaufgaben; abhaken geht weiter.
+  Die Erinnerung am Vorabend (`notify.js`) zählt sie nicht als „noch offen“. Termine sind nie freiwillig (Server setzt 0).
 - Mengenbremse: höchstens 60 neue Einträge pro Person und Stunde (`MAX_NEW_TASKS_PER_HOUR`, 429). Die
   Offline-Warteschlange behandelt 429 wie „offline“ und sendet später erneut – es geht nichts verloren.
 - Abgabedatum ist ein Kalendertag `YYYY-MM-DD` (kein Zeitstempel, keine Zeitzonen-Probleme).
@@ -386,6 +389,10 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   Service Worker manchmal ab. Deshalb lässt `sw.js` auch Dateien einer **anderen** Version (`?v=` ≠ `VERSION`) direkt
   vom Browser laden, statt sie selbst zu beantworten.
 - Aufgaben liegen pro Klasse in localStorage (`abgehakt.cache.<classId>`) und erscheinen sofort.
+- **Dauerhafter Speicher:** Nach dem Laden einer Klasse bittet `requestPersistentStorage()` einmal pro Sitzung um
+  `navigator.storage.persist()`, damit der Browser Anmeldung und Heft nicht bei Speichermangel löscht (Chrome gewährt es bei
+  installierten Apps meist still). Hilft nicht gegen „Beim Beenden löschen“, Inkognito oder Aufräum-Apps – dann landet man
+  ohne Hinweis auf der Seite zum Beitreten (auch das Cookie der Ersatz-Anmeldung ist dann weg).
 - Offline-Änderungen landen in `abgehakt.queue.<classId>` (neue Aufgaben mit `local-…`-ID, Status,
   Notizen) und werden beim Öffnen, bei „online“ und beim Zurückkehren in die App nachgeschickt.
   Bearbeiten/Löschen bestehender Aufgaben geht nur online.
@@ -420,7 +427,8 @@ wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
   und 50 D1-Abfragen pro Aufruf, wenig CPU – Warteschlangen per `batch` löschen, Erinnerungen gesammelt als erledigt
   markieren, höchstens 25 Personen prüfen; VAPID-Header pro Push-Dienst ~11 Stunden wiederverwenden): zuerst die Warteschlange `push_outbox` („Neu: …“, beim Eintragen über `enqueueNewTask()` gefüllt, Wahlfächer
   beachtet, verfällt nach 1 Tag), dann die Erinnerungen (deutsche Zeit, höchstens 3 Stunden nach der gewählten Uhrzeit,
-  einmal pro Tag über `last_reminder_date`). 404/410 vom Push-Dienst → Abo löschen.
+  einmal pro Tag über `last_reminder_date`). 404/410 vom Push-Dienst → Abo löschen. Fehler werden je Teil abgefangen und
+  als `[Benachrichtigungen] Fehler bei …` geloggt (ein Teil stoppt die anderen nicht; Offenes kommt im nächsten Lauf).
 - Service Worker zeigt an (`push`) und öffnet beim Antippen das Heft (`notificationclick`).
 - **Betreiber** (`src/api/operator-push.js`, Karte „Benachrichtigungen“ auf `/betrieb`): eigener Service Worker
   `public/betrieb-sw.js` (Scope `/betrieb`, kein Cache), Abos in `operator_push_subscriptions` (max. 5 Geräte), Warteschlange

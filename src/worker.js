@@ -126,8 +126,11 @@ function findRoute(method, pathname) {
 export default {
   // Zeitpläne in wrangler.jsonc: täglich aufräumen, alle 5 Minuten Benachrichtigungen verschicken.
   async scheduled(event, env, ctx) {
-    if (event.cron === DAILY_CRON) ctx.waitUntil(runDailyCleanup(env, Date.now()));
-    else ctx.waitUntil(runNotifications(env, Date.now()));
+    // Fehler mit Meldung loggen (sonst steht im Log nur der Zeitplan, z. B. „*/5 * * * *“).
+    const job = event.cron === DAILY_CRON ? runDailyCleanup(env, Date.now()) : runNotifications(env, Date.now());
+    ctx.waitUntil(job.catch((err) => {
+      console.error(`[${event.cron === DAILY_CRON ? "Täglicher Lauf" : "Benachrichtigungen"}] Fehler: ${err && err.stack ? err.stack : err}`);
+    }));
   },
 
   async fetch(request, env) {
