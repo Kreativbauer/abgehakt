@@ -72,7 +72,7 @@ export async function exportMyData(request, env) {
                  WHERE s.member_id = ? ORDER BY t.due_date`).bind(id).all(),
     db.prepare(`SELECT kind, other_event, title, details, subject, due_date, created_at, updated_at, deleted_at
                   FROM tasks WHERE owner_member_id = ? ORDER BY due_date`).bind(id).all(),
-    db.prepare(`SELECT kind, other_event, title, details, subject, due_date, created_at, deleted_at, delete_reason
+    db.prepare(`SELECT kind, other_event, title, details, subject, due_date, created_at, deleted_at, delete_reason, edit_note
                   FROM tasks WHERE created_by = ? AND owner_member_id IS NULL ORDER BY due_date`).bind(id).all(),
     db.prepare(`SELECT reason, comment, snapshot_title, snapshot_subject, created_at, status
                   FROM reports WHERE reporter_member_id = ? ORDER BY created_at`).bind(id).all(),
@@ -140,6 +140,7 @@ export async function exportMyData(request, env) {
     vonDirEingetrageneKlassenEintraege: created.results.map((t) => ({
       eintrag: label(t), fach: t.subject, details: t.details, faellig: t.due_date, erstelltAm: when(t.created_at), geloeschtAm: when(t.deleted_at),
       ...(t.delete_reason ? { grundFuersLoeschen: t.delete_reason } : {}),
+      ...(t.edit_note ? { nachrichtVomAdmin: t.edit_note } : {}),
     })),
     vonDirBearbeiteteKlassenEintraege: edited.results.map((t) => ({
       eintrag: label(t), fach: t.subject, faellig: t.due_date, geaendertAm: when(t.updated_at),

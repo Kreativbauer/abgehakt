@@ -1778,6 +1778,12 @@ function openTaskForm(task = null, preset = {}) {
   $("input-title").value = task ? task.title : "";
   $("input-details").value = task ? task.details : "";
   $("input-optional").checked = Boolean(task && task.optional);
+  // Admins bearbeiten den Eintrag einer anderen Person → optional eine Nachricht an sie (createdByName bekommen nur Admins).
+  const otherAuthor = Boolean(task && !task.private && state.membership.role === "admin" && task.createdByName
+    && task.createdByName !== state.membership.memberName);
+  $("admin-message-row").hidden = !otherAuthor;
+  $("admin-message-name").textContent = otherAuthor ? task.createdByName : "";
+  $("input-admin-message").value = "";
   if (task && isEvent(task) && task.kind !== "other" && task.title) {
     // Ältere Termine mit Text: Text in die Details übernehmen (das Feld gibt es bei Terminen nicht).
     $("input-details").value = [task.title, task.details].filter(Boolean).join("\n\n");
@@ -1897,6 +1903,8 @@ async function onTaskSubmit(event) {
     const token = state.membership.token;
     let res;
     if (state.editingId) {
+      const message = $("admin-message-row").hidden ? "" : $("input-admin-message").value.trim();
+      if (message) body.message = message;
       res = await api(`/api/tasks/${state.editingId}`, { method: "PATCH", body, token });
       state.tasks = state.tasks.map((t) => (t.id === res.task.id ? res.task : t));
     } else {
@@ -2054,7 +2062,7 @@ async function openClass(classId, { keepNotice = false } = {}) {
     state.canPostForClass = res.canPostForClass;
     applySubjectInfo(res);
     saveCache();
-    renderDeletedNotices(res.deletedNotices || []);
+    renderDeletedNotices(res.deletedNotices || [], res.editNotices || []);
     requestPersistentStorage();
     checkFeedbackReplies();
     renderSwitcher(list, m.classId);
@@ -3208,15 +3216,26 @@ async function requestPersistentStorage() {
 
 let deletedNoticeIds = [];
 
-function renderDeletedNotices(list) {
-  deletedNoticeIds = list.map((x) => x.id);
-  $("deleted-notice").hidden = list.length === 0;
-  if (!list.length) return;
-  $("deleted-notice-title").textContent = list.length === 1
-    ? "Ein Admin hat deinen Eintrag gelöscht" : `Ein Admin hat ${list.length} deiner Einträge gelöscht`;
-  $("deleted-notice-list").replaceChildren(...list.map((x) => el("li", {},
-    document.createTextNode(`${x.subject ? `${x.subject} · ` : ""}${taskLabel(x) || "Eintrag"} (${isEvent(x) ? "am" : "bis"} ${DATE_SHORT.format(fromDateStr(x.dueDate))})`),
-    x.reason ? el("span", { class: "deleted-notice-reason", text: `Grund: ${x.reason}` }) : null)));
+/** Eigene Einträge, die ein Admin gelöscht (mit Grund) oder geändert (mit Nachricht) hat – eine Karte für beides. */
+function renderDeletedNotices(deleted, edited = []) {
+  deletedNoticeIds = [...deleted, ...edited].map((x) => x.id);
+  const total = deleted.length + edited.length;
+  $("deleted-notice").hidden = total === 0;
+  if (!total) return;
+  const one = total === 1;
+  $("deleted-notice-title").textContent = !edited.length
+    ? (one ? "Ein Admin hat deinen Eintrag gelöscht" : `Ein Admin hat ${total} deiner Einträge gelöscht`)
+    : !deleted.length
+      ? (one ? "Ein Admin hat deinen Eintrag geändert" : `Ein Admin hat ${total} deiner Einträge geändert`)
+      : "Ein Admin hat deine Einträge bearbeitet";
+  const label = (x) => `${x.subject ? `${x.subject} · ` : ""}${taskLabel(x) || "Eintrag"} (${isEvent(x) ? "am" : "bis"} ${DATE_SHORT.format(fromDateStr(x.dueDate))})`;
+  const mixed = deleted.length > 0 && edited.length > 0;
+  $("deleted-notice-list").replaceChildren(
+    ...deleted.map((x) => el("li", {}, document.createTextNode(`${mixed ? "Gelöscht: " : ""}${label(x)}`),
+      x.reason ? el("span", { class: "deleted-notice-reason", text: `Grund: ${x.reason}` }) : null)),
+    ...edited.map((x) => el("li", {}, document.createTextNode(`${mixed ? "Geändert: " : ""}${label(x)}`),
+      x.message ? el("span", { class: "deleted-notice-reason", text: `Nachricht: ${x.message}` }) : null)),
+  );
 }
 
 async function confirmDeletedNotices() {
