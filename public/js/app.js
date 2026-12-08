@@ -2055,6 +2055,7 @@ async function openClass(classId, { keepNotice = false } = {}) {
     applySubjectInfo(res);
     saveCache();
     renderDeletedNotices(res.deletedNotices || []);
+    requestPersistentStorage();
     checkFeedbackReplies();
     renderSwitcher(list, m.classId);
     renderClassHeader();
@@ -3182,6 +3183,23 @@ async function resolveReport(r, action) {
   } catch (err) {
     if (handleAuthError(err)) return;
     showError("error-reports", err.message);
+  }
+}
+
+// ---------- Dauerhafter Speicher ----------
+// Bittet den Browser, die Daten dieser Seite (Anmeldung, Heft) nicht von sich aus zu löschen, z. B. bei wenig
+// Speicher. Chrome gewährt das bei installierten Apps meist ohne Nachfrage. Gegen „Beim Beenden löschen“ oder
+// Aufräum-Apps hilft es nicht. Erst nach dem Laden einer Klasse (also wenn es etwas zu behalten gibt), einmal pro Sitzung.
+let persistRequested = false;
+
+async function requestPersistentStorage() {
+  if (persistRequested || !navigator.storage || !navigator.storage.persist) return;
+  persistRequested = true;
+  try {
+    if (await navigator.storage.persisted()) return;
+    await navigator.storage.persist();
+  } catch {
+    // nicht unterstützt oder abgelehnt – dann bleibt es wie bisher
   }
 }
 
