@@ -1,8 +1,8 @@
 name: Nach dem Veröffentlichen zurückführen
 
 # Nach jeder erfolgreichen Veröffentlichung von main: PR main → naechste-version anlegen, damit dort auf der neuen
-# Version weitergesammelt wird. Ist „Allow auto-merge“ in den Repo-Einstellungen an, wird er von selbst gemergt,
-# sobald „Regeln prüfen“ grün ist – sonst einfach mergen. Anleitung: docs/SELBST-MACHEN.md
+# Version weitergesammelt wird, und gleich mergen (die Prüfung von main ist zu diesem Zeitpunkt schon grün). Geht das
+# nicht, Auto-Merge versuchen, sonst bleibt der PR zum Mergen von Hand offen. Anleitung: docs/SELBST-MACHEN.md
 on:
   workflow_run:
     workflows: ["Veröffentlichen"]
@@ -10,7 +10,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write        # zum Mergen des PRs
   pull-requests: write
 
 jobs:
@@ -42,8 +42,12 @@ jobs:
             "_Erstellt vom Ablauf „Nach dem Veröffentlichen zurückführen“._" > "$RUNNER_TEMP/body.md"
           URL=$(gh pr create --base naechste-version --head main --title "main ($V) in naechste-version übernehmen" --body-file "$RUNNER_TEMP/body.md")
           echo "PR: $URL" >> "$GITHUB_STEP_SUMMARY"
-          if gh pr merge "$URL" --auto --merge 2>/dev/null; then
+          # „Regeln prüfen“ für diesen Stand von main ist schon grün → direkt mergen. Auto-Merge nur als zweiter Versuch
+          # (GitHub lehnt ihn ab, wenn der PR schon mergebereit ist).
+          if gh pr merge "$URL" --merge; then
+            echo "Gleich gemergt – naechste-version ist auf dem Stand von main." >> "$GITHUB_STEP_SUMMARY"
+          elif gh pr merge "$URL" --auto --merge; then
             echo "Wird automatisch gemergt, sobald die Prüfung grün ist." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "Automatisches Mergen ist aus – bitte den PR von Hand mergen." >> "$GITHUB_STEP_SUMMARY"
+            echo "Mergen hat nicht geklappt (Freigabe nötig?) – bitte den PR von Hand mergen." >> "$GITHUB_STEP_SUMMARY"
           fi
