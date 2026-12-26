@@ -8,8 +8,8 @@ Diese Einstellungen braucht der Knopf „Neue Version vorbereiten“ und das aut
 
 1. **Settings → Actions → General → Workflow permissions:** „Read and write permissions“ wählen und
    **„Allow GitHub Actions to create and approve pull requests“** anhaken → Save.
-2. **Settings → General → Pull Requests:** **„Allow auto-merge“** anhaken. Dann mergt GitHub den PR zum
-   Zurückführen von selbst, sobald die Prüfung grün ist. Ohne diese Einstellung musst du ihn selbst mergen.
+2. **Settings → General → Pull Requests:** **„Allow auto-merge“** anhaken (Reserve, falls der PR zum Zurückführen
+   nicht sofort gemergt werden kann).
 
 ## Eine neue Version veröffentlichen
 
@@ -26,8 +26,9 @@ So bringst du es auf die echte Seite:
    „…“ → „Edit file“.
 3. Warten, bis **„Regeln prüfen“** grün ist, dann **mergen**. Damit geht die Version live (ein paar Minuten).
    Verlangt GitHub eine Freigabe („Approve“), zuerst unter „Files changed“ → „Review changes“ → „Approve“.
-4. Danach legt GitHub den PR **„main (x.y.z) in naechste-version übernehmen“** von selbst an. Mit
-   „Allow auto-merge“ wird er auch von selbst gemergt, sonst mergst du ihn. Fertig – ab jetzt wird wieder gesammelt.
+4. Danach legt GitHub den PR **„main (x.y.z) in naechste-version übernehmen“** von selbst an und mergt ihn auch
+   gleich. Bleibt er doch offen (z. B. weil GitHub eine Freigabe will), mergst du ihn. Fertig – ab jetzt wird
+   wieder gesammelt.
 
 Schlägt der Ablauf fehl, steht der Grund oben im Lauf, z. B. „es gibt nichts zu veröffentlichen“ oder „Text für
 ‚Was ist neu‘ fehlt“.

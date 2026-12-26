@@ -24,8 +24,8 @@ Das vollständige Konzept steht in `KONZEPT.md` – bei inhaltlichen Fragen dort
      legt `version/x.y.z` an, öffnet den PR nach `main` und stößt dort die Regelprüfung an (vom Ablauf angelegte PRs
      starten sonst keine Prüfung). Sagt Nils „Bring die nächste Version raus“, denselben Ablauf nutzen (bzw. lokal
      `node scripts/version-vorbereiten.js` im Branch von `naechste-version`). Erst das Mergen nach `main` veröffentlicht.
-     Danach legt `.github/workflows/zurueckfuehren.yml` den PR `main` → `naechste-version` selbst an (mit Auto-Merge,
-     wenn im Repo erlaubt). Deshalb die Zeile „Für ‚Was ist neu‘: …“ in PR-Beschreibungen genau so schreiben.
+     Danach legt `.github/workflows/zurueckfuehren.yml` den PR `main` → `naechste-version` selbst an und mergt ihn gleich
+     (Prüfung von main ist dann schon grün; sonst Auto-Merge, sonst von Hand). Deshalb die Zeile „Für ‚Was ist neu‘: …“ in PR-Beschreibungen genau so schreiben.
      Anleitung für Nils: `docs/SELBST-MACHEN.md`.
    - **Dringende Fehlerbehebung** (die echte Seite ist kaputt): PR direkt nach `main` mit PATCH-Erhöhung, danach `main` in
      `naechste-version` übernehmen.
