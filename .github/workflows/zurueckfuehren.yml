@@ -1,0 +1,53 @@
+name: Nach dem Veröffentlichen zurückführen
+
+# Nach jeder erfolgreichen Veröffentlichung von main: PR main → naechste-version anlegen, damit dort auf der neuen
+# Version weitergesammelt wird, und gleich mergen (die Prüfung von main ist zu diesem Zeitpunkt schon grün). Geht das
+# nicht, Auto-Merge versuchen, sonst bleibt der PR zum Mergen von Hand offen. Anleitung: docs/SELBST-MACHEN.md
+on:
+  workflow_run:
+    workflows: ["Veröffentlichen"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write        # zum Mergen des PRs
+  pull-requests: write
+
+jobs:
+  zurueckfuehren:
+    name: main nach naechste-version
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: PR anlegen (falls nötig)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch -q origin naechste-version
+          if git merge-base --is-ancestor origin/main origin/naechste-version; then
+            echo "naechste-version enthält main schon – nichts zu tun."; exit 0
+          fi
+          if [ -n "$(gh pr list --base naechste-version --head main --state open --json number --jq '.[0].number')" ]; then
+            echo "Der PR zum Zurückführen ist schon offen."; exit 0
+          fi
+          V=$(node -p "require('./config.json').version")
+          printf '%s\n\n%s\n\n%s\n' \
+            "Übernimmt \`main\` (Version $V) zurück in den Sammel-Branch \`naechste-version\`, damit dort auf $V weitergesammelt wird." \
+            "Keine Änderung an der App." \
+            "_Erstellt vom Ablauf „Nach dem Veröffentlichen zurückführen“._" > "$RUNNER_TEMP/body.md"
+          URL=$(gh pr create --base naechste-version --head main --title "main ($V) in naechste-version übernehmen" --body-file "$RUNNER_TEMP/body.md")
+          echo "PR: $URL" >> "$GITHUB_STEP_SUMMARY"
+          # „Regeln prüfen“ für diesen Stand von main ist schon grün → direkt mergen. Auto-Merge nur als zweiter Versuch
+          # (GitHub lehnt ihn ab, wenn der PR schon mergebereit ist).
+          if gh pr merge "$URL" --merge; then
+            echo "Gleich gemergt – naechste-version ist auf dem Stand von main." >> "$GITHUB_STEP_SUMMARY"
+          elif gh pr merge "$URL" --auto --merge; then
+            echo "Wird automatisch gemergt, sobald die Prüfung grün ist." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Mergen hat nicht geklappt (Freigabe nötig?) – bitte den PR von Hand mergen." >> "$GITHUB_STEP_SUMMARY"
+          fi

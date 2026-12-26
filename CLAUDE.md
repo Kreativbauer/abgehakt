@@ -18,10 +18,15 @@ Das vollständige Konzept steht in `KONZEPT.md` – bei inhaltlichen Fragen dort
      Versionserhöhung und ohne „Was ist neu“-Eintrag. Mergen veröffentlicht nur auf der Testversion (sie zeigt immer
      alles Gesammelte), nicht auf der echten Seite. In die PR-Beschreibung eine Zeile **„Für ‚Was ist neu‘: …“**
      (1–2 Sätze aus Sicht der Nutzer), wenn es eine neue Funktion ist – daraus entsteht später der Eintrag.
-   - **Neue Version** erst, wenn Nils es sagt („Bring die nächste Version raus“): Branch von `naechste-version`,
-     Version erhöhen (`npm run bump -- minor` bei neuen Funktionen, sonst `patch`), „Was ist neu“ aus den gesammelten
-     PRs zusammenfassen, PR **`naechste-version` → `main`** bzw. vom Arbeits-Branch nach `main`. Erst das Mergen nach `main`
-     veröffentlicht. Danach `main` in `naechste-version` übernehmen (Fast-Forward).
+   - **Neue Version** erst, wenn Nils es sagt. Nils kann das selbst: GitHub → Actions → **„Neue Version vorbereiten“**
+     (`.github/workflows/version.yml` → `scripts/version-vorbereiten.js`): sammelt die PRs seit `main`, liest ihre Zeilen
+     „Für ‚Was ist neu‘: …“, erhöht automatisch MINOR (wenn es solche Zeilen gibt) bzw. PATCH, trägt „Was ist neu“ ein,
+     legt `version/x.y.z` an, öffnet den PR nach `main` und stößt dort die Regelprüfung an (vom Ablauf angelegte PRs
+     starten sonst keine Prüfung). Sagt Nils „Bring die nächste Version raus“, denselben Ablauf nutzen (bzw. lokal
+     `node scripts/version-vorbereiten.js` im Branch von `naechste-version`). Erst das Mergen nach `main` veröffentlicht.
+     Danach legt `.github/workflows/zurueckfuehren.yml` den PR `main` → `naechste-version` selbst an und mergt ihn gleich
+     (Prüfung von main ist dann schon grün; sonst Auto-Merge, sonst von Hand). Deshalb die Zeile „Für ‚Was ist neu‘: …“ in PR-Beschreibungen genau so schreiben.
+     Anleitung für Nils: `docs/SELBST-MACHEN.md`.
    - **Dringende Fehlerbehebung** (die echte Seite ist kaputt): PR direkt nach `main` mit PATCH-Erhöhung, danach `main` in
      `naechste-version` übernehmen.
    - Die Testversion zeigt zur Version eine Build-Nummer („Version 0.41.2-7“ = 7 gesammelte Commits seit `main` bzw.
@@ -104,6 +109,8 @@ scripts/             check-version.js (Regelprüfung), version.js (npm run bump)
                      create-class.js (Testklasse anlegen)
 wrangler.jsonc       Cloudflare-Konfiguration (Worker, Assets, D1, Rate-Limit)
 .github/workflows/deploy.yml   prüft PRs und veröffentlicht sie auf die Testversion, veröffentlicht main automatisch
+.github/workflows/version.yml, zurueckfuehren.yml   „Neue Version vorbereiten“ (von Hand) und Rückführung main → naechste-version
+docs/SELBST-MACHEN.md          Anleitung für Nils: Versionen selbst veröffentlichen, kleine Änderungen im Browser
 ```
 
 ## Anmeldung und Codes (Technik)

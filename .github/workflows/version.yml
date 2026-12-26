@@ -1,0 +1,70 @@
+name: Neue Version vorbereiten
+
+# Von Hand starten: GitHub → Actions → „Neue Version vorbereiten“ → „Run workflow“.
+# Nimmt alles aus naechste-version, erhöht die Version, schreibt „Was ist neu“ aus den PR-Beschreibungen
+# („Für ‚Was ist neu‘: …“) und öffnet einen PR nach main. Erst das Mergen dieses PRs veröffentlicht.
+# Anleitung: docs/SELBST-MACHEN.md
+on:
+  workflow_dispatch:
+    inputs:
+      art:
+        description: "Art der Version (automatisch = neue Funktion, wenn ein PR „Was ist neu“ hat, sonst Fehlerbehebung)"
+        type: choice
+        options: [automatisch, patch, minor]
+        default: automatisch
+      was_ist_neu:
+        description: "Optional: eigener Text für „Was ist neu“ (ersetzt den gesammelten, mehrere Punkte mit | trennen)"
+        type: string
+        required: false
+
+concurrency:
+  group: version-vorbereiten
+  cancel-in-progress: false
+
+permissions:
+  contents: write        # Branch version/x.y.z anlegen
+  pull-requests: write   # PR nach main öffnen
+  actions: write         # Regelprüfung für den PR starten
+
+jobs:
+  vorbereiten:
+    name: Version vorbereiten
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: naechste-version
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Version erhöhen und „Was ist neu“ eintragen
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ART: ${{ inputs.art }}
+          TEXT: ${{ inputs.was_ist_neu }}
+        run: node scripts/version-vorbereiten.js --art "$ART" --text "$TEXT" --body "$RUNNER_TEMP/body.md" --output "$GITHUB_OUTPUT"
+      - name: Branch und PR anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          BRANCH="version/$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git commit -qam "Version $VERSION"
+          git push -q origin "$BRANCH"
+          URL=$(gh pr create --base main --head "$BRANCH" --title "Version $VERSION" --body-file "$RUNNER_TEMP/body.md")
+          # PRs, die der Ablauf selbst anlegt, starten keine Prüfung von allein – deshalb hier von Hand anstoßen,
+          # damit „Regeln prüfen“ am PR erscheint (Pflicht zum Mergen).
+          gh workflow run deploy.yml --ref "$BRANCH"
+          {
+            echo "## Version $VERSION ist vorbereitet"
+            echo ""
+            echo "PR: $URL"
+            echo ""
+            echo "Texte prüfen, warten bis „Regeln prüfen“ grün ist, dann mergen – damit geht die Version live."
+          } >> "$GITHUB_STEP_SUMMARY"
