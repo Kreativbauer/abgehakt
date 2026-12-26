@@ -39,6 +39,7 @@ Abgehakt ist ein privates, nicht-kommerzielles Projekt und noch nicht offiziell 
 - **E-Mails** über [Resend](https://resend.com), **Benachrichtigungen** per Web Push ohne Zusatzbibliothek.
 - **Veröffentlichen:** GitHub Actions prüft jeden Pull Request und stellt ihn auf eine Testversion. Änderungen sammeln
   sich im Branch `naechste-version` und gehen gebündelt als neue Version nach `main`, das automatisch veröffentlicht wird.
+  Wie das ohne Programmierkenntnisse geht, steht in [docs/SELBST-MACHEN.md](docs/SELBST-MACHEN.md).
 
 ```
 public/        App und Webseiten (statisch ausgeliefert)
