@@ -7,6 +7,12 @@
 
 const CHANGELOG = [
   {
+    version: "0.43.0",
+    items: [
+      "Ändert ein Admin deinen Eintrag, kann er dir eine kurze Nachricht dazu schreiben – du siehst sie beim nächsten Öffnen.",
+    ],
+  },
+  {
     version: "0.42.0",
     items: [
       "Hausaufgaben lassen sich als „freiwillig“ markieren – sie stehen dann unten und zählen nicht in der Erinnerung am Vorabend.",

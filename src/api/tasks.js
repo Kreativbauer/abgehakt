@@ -210,10 +210,20 @@ export async function listTasks(request, env) {
       ORDER BY deleted_at DESC LIMIT 20`
   ).bind(classInfo.id, member.id).all();
 
+  const { results: editedRows } = await env.DB.prepare(
+    `SELECT id, subject, kind, other_event, title, due_date, edit_note FROM tasks
+      WHERE class_id = ? AND created_by = ? AND edit_notice_pending = 1 AND deleted_at IS NULL
+        AND owner_member_id IS NULL
+      ORDER BY updated_at DESC LIMIT 20`
+  ).bind(classInfo.id, member.id).all();
+
   return json({
     member,
     class: classInfo,
     openReports,
+    editNotices: editedRows.map((r) => ({
+      id: r.id, subject: r.subject, kind: kindOf(r), title: r.title, dueDate: r.due_date, message: r.edit_note,
+    })),
     deletedNotices: deletedRows.map((r) => ({
       id: r.id, subject: r.subject, kind: kindOf(r), title: r.title, dueDate: r.due_date, reason: r.delete_reason || "",
     })),
@@ -350,6 +360,10 @@ export async function updateTask(request, env, { id }) {
     dueDate: "dueDate" in body ? cleanDate(body.dueDate) : row.due_date,
   };
   const optional = kind !== "homework" ? 0 : "optional" in body ? (body.optional === true ? 1 : 0) : row.optional ? 1 : 0;
+  // Admins können der Person, die den Eintrag angelegt hat, eine Nachricht mitgeben (freiwillig) – sie sieht sie einmal
+  // beim nächsten Öffnen (editNotices in GET /api/tasks), ohne Namen des Admins.
+  const message = member.role === "admin" && !row.owner_member_id && row.created_by && row.created_by !== member.id
+    ? cleanReason(body.message) : "";
   if (kind === "homework" && !next.title) throw new ApiError(400, "Bitte eintragen, was zu tun ist.");
   if (kind === "other" && !next.title) throw new ApiError(400, "Bitte eintragen, was für ein Termin es ist.");
   const now = Date.now();
@@ -359,6 +373,9 @@ export async function updateTask(request, env, { id }) {
                       optional = ?, updated_by = ?, updated_at = ?
       WHERE id = ? AND deleted_at IS NULL`
   ).bind(next.subject, next.subjectId, stored.kind, stored.other, next.title, next.details, next.dueDate, optional, member.id, now, id).run();
+  if (message) {
+    await env.DB.prepare("UPDATE tasks SET edit_note = ?, edit_notice_pending = 1 WHERE id = ?").bind(message, id).run();
+  }
   await touchClass(env, classInfo.id, now);
 
   const updated = await loadVisibleTask(env, member, classInfo.id, id);
@@ -380,7 +397,7 @@ export async function seenDeletedNotices(request, env) {
     throw new ApiError(400, "Ungültige Anfrage.");
   }
   await env.DB.prepare(
-    `UPDATE tasks SET delete_notice_pending = 0
+    `UPDATE tasks SET delete_notice_pending = 0, edit_notice_pending = 0
       WHERE class_id = ? AND created_by = ? AND id IN (${ids.map(() => "?").join(", ")})`
   ).bind(classInfo.id, member.id, ...ids).run();
   return json({ ok: true });
